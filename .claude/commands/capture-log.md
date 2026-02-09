@@ -9,45 +9,92 @@ with today's date as the heading.
 
 **Steps:**
 
-1. Prompt the user for:
-   - Team member name (for file selection)
-   - Event description (what happened)
-   - Impact description (what it caused or risk introduced)
-   - Evidence links (PR, ticket, Teams conversation, etc.)
+1. **Check conversation context first:**
+   - If recent conversation discussed a PR review, incident, or performance issue, summarize it
+   - Ask: "I see we discussed [X]. Should I capture this, or provide different details?"
+   - If no relevant context, prompt for Event/Impact/Evidence
 
-2. Read the capture log file:
-   `~/obsidian-vaults/padnos/2-areas/management/team/{name}/capture-log.md`
+2. **Determine entry type** (affects Impact framing):
+   - PIP-related: Connect to patterns, timelines, prior incidents
+   - General performance: Business impact, recovery actions
+   - Positive: Value delivered, milestone reached
 
-3. Add new entry under ## Entries section with today's date (YYYY-MM-DD)
+3. **Read context files:**
+   - Read the capture log: `~/obsidian-vault/padnos/2-areas/management/team/{name}/capture-log.md`
+   - Read folder CLAUDE.md if exists: `~/obsidian-vault/padnos/2-areas/management/team/{name}/CLAUDE.md`
+   - Match existing tone/style exactly
 
-4. Write the updated file
+4. **Generate draft entry** following scope rules below
+
+5. **Show draft and ask:** "Does this capture the key insight?"
+   - Allow iteration before writing
+   - User can reply 'yes' to save or request changes
+
+6. **Write final entry** under ## Entries section with today's date (YYYY-MM-DD)
 
 **CRITICAL RULES:**
 
-- Use ONLY the information provided by the user - no speculation or embellishment
+- Use ONLY the information provided by the user or discussed in conversation
 - Keep descriptions factual and neutral (no "failed to", "struggled with")
-- If details are sparse, the entry should be sparse - do not ask clarifying
-  questions
-- One entry per date (if multiple events same day, use separate date headings)
+- Event = concise (1 line), Impact = strategic insight (pattern/consequence)
 - Evidence must be specific links (PR numbers, ticket numbers, Teams URLs)
-- Match existing tone/style in the file exactly
+- One entry per date (if multiple events same day, use separate date headings)
+
+**Event vs Impact Scope:**
+
+**Event (1 line, factual, concise):**
+- ✅ "PR-12 review identified multiple issues in small refactor"
+- ❌ "PR-12 review identified redundant assignment in a component (line 40), new magic number..." (too technical)
+
+**Impact (strategic insight, not tactical details):**
+
+*For PIP entries:*
+- ✅ "One week after PR-10 success, independent work reverted to same pattern. Process taught did not transfer to new work."
+- ❌ "Small refactor introduced regression" (too tactical, misses the pattern)
+
+*For general performance:*
+- ✅ "Delivery timeline at risk; manager intervention required to complete"
+- ❌ "Code had bugs" (too vague)
+
+*For positive entries:*
+- ✅ "Feature delivery milestone reached; 70% success rate achieved"
+- ❌ "PR merged" (too minimal)
+
+**HR/Legal Ready Language:**
+
+❌ "Sam failed to apply feedback"
+✅ "Feedback from PR-8 not applied to PR-9"
+
+❌ "Sam struggled with the refactor"
+✅ "Refactor required manager intervention and rework"
+
+❌ "Same mistakes again"
+✅ "Same architectural issues as the last three PRs"
 
 **Entry format:**
 
 ```markdown
 ### YYYY-MM-DD
 
-- Event: [User's description - factual only]
-- Impact: [User's description - factual only]
-- Evidence: [User's links - exact format they provide]
+- Event: [Concise, factual - what happened in 1 line]
+- Impact: [Strategic insight - pattern/timeline/consequence, not technical details]
+- Evidence: [Specific links]
 ```
 
-**Example:**
+**Examples:**
 
 ```markdown
-### 2026-02-08
+### 2026-03-10
 
-- Event: PR-525 review identified missing null checks in validation logic
-- Impact: Code review required; potential production bug caught before merge
-- Evidence: [[PR-525]], [GitHub PR-525](https://github.com/org/repo/pull/525)
+- Event: PR-12 review found several issues in a small refactor: an error handling regression and new hard-coded values.
+- Impact: One week after PR-10 success (planned with the manager), independent work reverted to the earlier pattern: no planning step, old and new behavior not compared before submission. The process taught in PR-10 did not transfer to new work.
+- Evidence: [[PR-12]], [GitHub PR-12](https://github.com/example-org/example-repo/pull/12)
+```
+
+```markdown
+### 2026-03-03
+
+- Event: PR-10 completed and merged, adding two matching rules to an import.
+- Impact: Match rate improved to the agreed target; feature delivery milestone reached.
+- Evidence: [PR-10 merged](https://github.com/example-org/example-repo/pull/10), [[PR-10]]
 ```
