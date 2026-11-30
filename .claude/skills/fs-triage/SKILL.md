@@ -16,6 +16,7 @@ allowed-tools: >-
   Bash(python3 ~/.claude/skills/fs-triage/scripts/log_decision.py:*),
   Bash(python3 ~/.claude/skills/fs-triage/scripts/punchlist.py:*),
   Bash(python3 ~/.claude/skills/fs-triage/scripts/cleanup_automated.py:*),
+  Bash(python3 ~/.claude/skills/fs-triage/scripts/nudge.py:*),
   Bash(python3 ~/.claude/skills/fs-triage/deck/serve.py:*),
   Bash(tail -n0 -F ~/.local/state/cos/triage/inbox.log),
   Bash(gh issue view:*), Bash(gh pr view:*), Bash(gh api:*)
@@ -62,7 +63,7 @@ API facts, IDs and dashboard rules: `references/freshservice-api.md`.
 ## Mode: morning (headless, from cos.sh)
 
 Runs with no human present. **Never post, reply or change status, except
-step 1.** Do not start the deck or Monitor.
+steps 1 and 3.** Do not start the deck or Monitor.
 
 1. `cleanup_automated.py --post` (standing order: resolve old DBA
    checklists). Note the count.
@@ -70,7 +71,10 @@ step 1.** Do not start the deck or Monitor.
    Check that the totals look sane. Diff against the previous
    `sweep-*.json`: what is gone, new, or changed (`public_replies`,
    `private_notes`, `status`, `agent`). Drill only new or changed tickets.
-3. `at_risk.py`, then `precedents.py` and `precedents.py --digest`.
+3. `nudge.py --post` (standing order: re-ping the agent when Duq's private
+   note is still unanswered after 2 working days). Note the count. Do not
+   escalate these; they show as Decided.
+   Then `at_risk.py`, `precedents.py` and `precedents.py --digest`.
 4. For each ticket that needs Duq, run `drill.py <id>` (several ids per
    call). Read the whole thread. Follow GitHub links with `gh`. Then write
    the prep to `~/.local/state/cos/triage/review-<date>.json`:

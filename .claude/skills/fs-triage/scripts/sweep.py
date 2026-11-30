@@ -70,6 +70,10 @@ def assess(t: dict, agents: dict) -> dict:
         [c["created_at"] for c in agent_activity] + [stats.get("status_updated_at") or t["created_at"]]
     )
     requester_spoke_last = bool(last_requester and (not last_reply or last_requester > last_reply))
+    # Duq's private note is the newest thing on the ticket (no conversation or status change after it).
+    last = convs[-1] if convs else None
+    duq_note_unanswered = (last["created_at"] if last and last["private"] and last["user_id"] in managers
+                           and (stats.get("status_updated_at") or "") <= last["created_at"] else None)
 
     flags = []
     if not stats.get("first_responded_at"):
@@ -105,6 +109,7 @@ def assess(t: dict, agents: dict) -> dict:
         "days_since_requester_msg": r1(days(last_requester)),
         "days_since_agent_touch": r1(days(last_agent_touch)),
         "requester_spoke_last": requester_spoke_last,
+        "duq_note_unanswered": duq_note_unanswered,
         "public_replies": len(our_public),
         "private_notes": sum(1 for c in convs if c["private"]),
         "flags": flags,
