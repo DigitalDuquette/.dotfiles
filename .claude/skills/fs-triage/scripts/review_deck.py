@@ -24,8 +24,8 @@ import precedents  # noqa: E402
 import tempfile  # noqa: E402
 
 
-SIGNAL_ORDER = ["OVERDUE", "FR_OVERDUE", "REQUESTER_WAITING", "IDLE", "PARKED_BUT_OURS", "UNASSIGNED", "FR_DUE_SOON"]
-SIGNAL_LABEL = {"OVERDUE": "overdue", "FR_OVERDUE": "no first reply", "REQUESTER_WAITING": "requester waiting",
+SIGNAL_ORDER = ["PING_IGNORED", "OVERDUE", "FR_OVERDUE", "REQUESTER_WAITING", "IDLE", "PARKED_BUT_OURS", "UNASSIGNED", "FR_DUE_SOON"]
+SIGNAL_LABEL = {"PING_IGNORED": "ignored ping: call", "OVERDUE": "overdue", "FR_OVERDUE": "no first reply", "REQUESTER_WAITING": "requester waiting",
                 "IDLE": "idle", "PARKED_BUT_OURS": "parked", "UNASSIGNED": "unassigned", "FR_DUE_SOON": "reply due"}
 
 
@@ -34,20 +34,26 @@ def build_rows(date):
     review_path = paths.TRIAGE / f"review-{date}.json"
     prep = json.loads(review_path.read_text())["tickets"] if review_path.exists() else {}
     calls = precedents.load_decisions()
+    esc_path = paths.TRIAGE / "escalate.json"  # nudge.py: auto pings ignored, Duq calls the agent
+    esc = json.loads(esc_path.read_text()) if esc_path.exists() else {}
     rows = []
     for t in latest["tickets"]:
         if t["automated"]:
             continue
         p = prep.get(str(t["id"]), {})
+        e = esc.get(str(t["id"]))
+        if e and not p.get("decided"):
+            p = {"ask": f"Call {e['agent']}: {e['pings']} auto status ping(s) unanswered since {e['since']}.",
+                 "holder": e["agent"], **p}
         last = calls.get(int(t["id"]), [])
         rows.append({
             "id": t["id"], "url": t["url"], "subject": t["subject"], "agent": t["agent"] or "Unassigned",
             "status": t["status"], "age": round(t["age_days"] or 0), "due": (t["due_by"] or "")[:10],
             "touch": t["days_since_agent_touch"], "pub": t["days_since_our_public_reply"],
-            "flags": [f for f in SIGNAL_ORDER if f in t["flags"]],
+            "flags": [f for f in SIGNAL_ORDER if f in t["flags"] or (f == "PING_IGNORED" and e)],
             "prep": p, "last_call": (f"{last[-1]['date']}: {last[-1].get('decision', '')}" if last else ""),
             # sort: prepared tickets first (the bot's "needs you" list), then by signal weight, then age
-            "rank": (0 if p and not p.get("decided") else 1 if p else 2,
+            "rank": (-1 if e and not p.get("decided") else 0 if p and not p.get("decided") else 1 if p else 2,
                      min([SIGNAL_ORDER.index(f) for f in t["flags"] if f in SIGNAL_ORDER] or [99]),
                      -(t["age_days"] or 0)),
         })
