@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Change ticket status (e.g. resolve), with an optional private note first.
+"""Change ticket status, requester, agent and/or group, with an optional private note first.
 
 Writes to Freshservice. Dry run unless --post. For each ticket:
   1. checks it is in the IS workspace and still unresolved
@@ -11,9 +11,12 @@ the error is printed and that ticket is left as-is; the others continue.
 
 Usage:
   set_status.py --status resolved --note "Cleaning up backlog of tickets." 158445 158260 ...
+  set_status.py --requester 23000197753 160713
+  set_status.py --agent 23000123456 --group 23000071557 160499
   set_status.py ... --post
 """
 import argparse
+import datetime as dt
 import html
 import json
 import pathlib
@@ -42,12 +45,25 @@ def send(fs, method, path, payload):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ticket_ids", nargs="+", type=int)
-    ap.add_argument("--status", required=True, choices=STATUS)
+    ap.add_argument("--status", choices=STATUS)
+    ap.add_argument("--requester", type=int, help="new requester user id")
+    ap.add_argument("--agent", type=int, help="new assigned agent (responder) id")
+    ap.add_argument("--group", type=int, help="new agent group id (see references/freshservice-api.md)")
     ap.add_argument("--note", default="", help="private note to post before the status change (no email)")
     ap.add_argument("--post", action="store_true", help="actually write (default is dry run)")
     args = ap.parse_args()
+    if not (args.status or args.requester or args.agent or args.group):
+        ap.error("give --status, --requester, --agent and/or --group")
     fs = Freshservice(CONFIG["domain"])
-    target = STATUS[args.status]
+    change = {}
+    if args.status:
+        change["status"] = STATUS[args.status]
+    if args.requester:
+        change["requester_id"] = args.requester
+    if args.agent:
+        change["responder_id"] = args.agent
+    if args.group:
+        change["group_id"] = args.group
 
     for tid in args.ticket_ids:
         t = fs.get(f"tickets/{tid}")["ticket"]
@@ -59,7 +75,18 @@ def main():
             print(f"SKIP {label}: already resolved/closed")
             continue
         if not args.post:
-            print(f"DRY  {label} -> {args.status}" + (f"  (note: {args.note})" if args.note else ""))
+            print(f"DRY  {label} -> {change}" + (f"  (note: {args.note})" if args.note else ""))
+            if len(args.ticket_ids) == 1:  # the deck's Post button runs exactly this (serve.py /post)
+                (paths.TRIAGE / "pending").mkdir(exist_ok=True)
+                (paths.TRIAGE / "pending" / f"{tid}.json").write_text(json.dumps(
+                    {"script": "set_status.py", "argv": [a for a in sys.argv[1:] if a != "--post"],
+                     "to": "Ticket change: " + ", ".join(filter(None, [
+                         args.status and f"status {args.status}",
+                         args.agent and f"assign to {fs.agents().get(args.agent, args.agent)}",
+                         args.group and f"group {CONFIG['groups'].get(str(args.group), args.group)}",
+                         args.requester and f"requester {args.requester}"])),
+                     "text": args.note or "(no note)",
+                     "date": dt.date.today().isoformat()}))
             continue
         if args.note:
             _, err = send(fs, "POST", f"tickets/{tid}/notes",
@@ -67,11 +94,12 @@ def main():
             if err:
                 print(f"FAIL {label}: note not posted, status unchanged. {err}")
                 continue
-        r, err = send(fs, "PUT", f"tickets/{tid}", {"status": target})
+        r, err = send(fs, "PUT", f"tickets/{tid}", change)
         if err:
-            print(f"FAIL {label}: note posted, status change rejected. {err}")
+            print(f"FAIL {label}: note posted, change rejected. {err}")
         else:
-            print(f"OK   {label} -> {args.status} (status now {r['ticket']['status']})")
+            print(f"OK   {label} -> {change} (status {r['ticket']['status']}, requester {r['ticket']['requester_id']}, agent {r['ticket']['responder_id']}, group {r['ticket']['group_id']})")
+            (paths.TRIAGE / "pending" / f"{tid}.json").unlink(missing_ok=True)
     if not args.post:
         print("\nDry run. Re-run with --post to write.")
 
