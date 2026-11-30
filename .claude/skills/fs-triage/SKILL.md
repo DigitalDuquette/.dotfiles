@@ -71,8 +71,10 @@ steps 1 and 3.** Do not start the deck or Monitor.
    Check that the totals look sane. Diff against the previous
    `sweep-*.json`: what is gone, new, or changed (`public_replies`,
    `private_notes`, `status`, `agent`). Drill only new or changed tickets.
-3. `nudge.py --post` (standing order: re-ping the agent when Duq's private
-   note or the last auto ping is unanswered after 3 working days). Note the count. Do not
+3. `nudge.py --post` (standing order: ping the agent when Duq's private
+   note is unanswered after 3 working days; when that auto ping is also
+   unanswered after 3 more, it prints `CALL` instead and the deck puts the
+   ticket on top as PING_IGNORED: Duq calls the agent). Note the count. Do not
    escalate these; they show as Decided.
    Then `at_risk.py`, `precedents.py` and `precedents.py --digest`.
 4. For each ticket that needs Duq, run `drill.py <id>` (several ids per
@@ -95,7 +97,8 @@ steps 1 and 3.** Do not start the deck or Monitor.
    from any earlier prep for the same day.
 5. `review_deck.py` (writes `review-latest.json`, prints "N need you").
 6. Write `brief-<date>.md`: totals and change since the last brief, the
-   DBA cleanup count, then **Needs you** (FOLLOW-UP first; one line each:
+   DBA cleanup count, then **Call them** (nudge.py `CALL` lines: an auto
+   ping went unanswered; top priority), then **Needs you** (FOLLOW-UP first; one line each:
    SR link, requester with title if senior, the fact, who holds the ball,
    "Your usual call:" or "no precedent"), **Recently decided, agent's
    turn**, **Moving, no action**, and the rest as counts.

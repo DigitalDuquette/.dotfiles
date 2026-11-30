@@ -87,7 +87,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:6
 <script>
 const TOKEN = "__TOKEN__";
 const POLL_MS = 5000;
-const SIGNALS = {OVERDUE:["overdue",1],FR_OVERDUE:["no first reply",1],REQUESTER_WAITING:["requester waiting",1],
+const SIGNALS = {PING_IGNORED:["ignored ping: call",1],OVERDUE:["overdue",1],FR_OVERDUE:["no first reply",1],REQUESTER_WAITING:["requester waiting",1],
   IDLE:["idle",0],PARKED_BUT_OURS:["parked",0],UNASSIGNED:["unassigned",0],FR_DUE_SOON:["reply due",0]};
 const FILTERS = [
   ["needs","Needs you", r => r.prep && r.prep.ask && !r.prep.decided],
