@@ -98,6 +98,7 @@ const FILTERS = [
 let convo = [], convoStamp = "";
 const thread = id => convo.filter(m => m.id === String(id));
 let doc = null, stamp = "", filter = "needs", sel = null;
+let pending = {}, pendingStamp = "";   // dry runs waiting for Duq's Post click (serve.py /pending.json)
 const drafts = {};   // per-ticket text in "Your call", kept across refreshes
 
 // Tiny DOM helper: every string goes in as text, never as HTML (ticket text is user content).
@@ -122,7 +123,7 @@ async function send(text){
   try {
     const r = await fetch("/send", {method:"POST", headers:{"X-Token":TOKEN,"Content-Type":"text/plain"}, body:text});
     if (!r.ok) throw new Error(r.status === 403 ? "stale page" : `HTTP ${r.status}`);
-    toast("Sent to Claude. The answer shows on the card; type \"post\" in the terminal to send a note.");
+    toast("Sent to Claude. The answer shows on the card.");
     return true;
   } catch (e) {
     try { await navigator.clipboard.writeText(text); } catch {}
@@ -133,11 +134,21 @@ async function send(text){
   }
 }
 
+async function postNow(id, btn){
+  btn.disabled = true; btn.textContent = "Posting…";
+  try {
+    const r = await fetch("/post", {method:"POST", headers:{"X-Token":TOKEN,"Content-Type":"text/plain"}, body:String(id)});
+    toast(r.ok ? "Posted to Freshservice." : (r.status === 403 ? "This page is from an old deck run. Reload it." : await r.text()));
+  } catch { toast("Couldn't reach the deck server. Nothing was posted."); }
+  pendingStamp = "";  // next poll redraws the card
+}
+
 function chips(r){
   const out = r.flags.map(f => el("span", {class: "chip" + (SIGNALS[f] && SIGNALS[f][1] ? " hot" : "")}, SIGNALS[f] ? SIGNALS[f][0] : f));
   if (r.prep && r.prep.decided) out.push(el("span", {class:"chip done"}, "decided"));
   const t = thread(r.id);
   if (t.length && t[t.length - 1].from === "claude") out.push(el("span", {class:"chip hot"}, "Claude replied"));
+  if (pending[r.id]) out.push(el("span", {class:"chip hot"}, "ready to post"));
   return out;
 }
 
@@ -207,6 +218,12 @@ function detail(row){
       el("div",{}, el("button",{class:"btn", onclick: () => send(`${sr} draft this ${x.channel === "reply" ? "public reply to the requester (as me)" : "private note to the agent"} and show me the dry run: "${x.text}"`)}, "Draft this"))))));
   }
   if (!p.ask) out.push(el("div",{class:"actions"}, el("button",{class:"btn", onclick: () => send(`${sr} drill this ticket and add it to today's review.`)}, "Drill this ticket")));
+  const pend = pending[row.id];
+  if (pend) {
+    const btn = el("button",{class:"btn primary", onclick: e => postNow(row.id, e.currentTarget)}, "Post to Freshservice");
+    out.push(el("div",{class:"h"},"Ready to post (exact text)"), el("div",{class:"resp"},
+      el("div",{class:"muted"}, `To: ${pend.to}`), el("p",{}, pend.text), el("div",{class:"actions"}, btn)));
+  }
   const msgs = thread(row.id);
   if (msgs.length) out.push(el("div",{class:"h"},"Conversation"), el("div",{class:"convo"}, msgs.map(m =>
     el("div",{class:"msg " + m.from}, el("div",{class:"msg-h"}, `${m.from === "duq" ? "You" : "Claude"} · ${m.at.slice(11,16)}`), m.text))));
@@ -226,6 +243,13 @@ async function poll(){
       if (text !== convoStamp) { convoStamp = text; convo = JSON.parse(text); stamp = ""; }
     }
   } catch { /* older server without /outbox.json */ }
+  try {
+    const pr = await fetch("/pending.json", {cache:"no-store"});
+    if (pr.ok) {
+      const text = await pr.text();
+      if (text !== pendingStamp) { pendingStamp = text; pending = JSON.parse(text); stamp = ""; }
+    }
+  } catch { /* older server without /pending.json */ }
   try {
     const r = await fetch("/review.json", {cache:"no-store"});
     if (r.ok) {

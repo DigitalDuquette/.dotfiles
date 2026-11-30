@@ -4,11 +4,15 @@
   GET  /             the deck (index.html, with this run's token)
   GET  /review.json  triage/review-latest.json (written by review_deck.py)
   GET  /outbox.json  today's card conversation (triage/outbox.jsonl, see say.py)
+  GET  /pending.json today's dry runs waiting to post (triage/pending/<id>.json, by post_note.py)
   POST /send         append one "Review deck, SR-<id>: ..." line to triage/inbox.log
+  POST /post         body = ticket id: post that ticket's pending dry run, exactly as shown
 
 The Claude session tails inbox.log with its Monitor tool, so each button click
-arrives in the session as Duq's reply on that ticket. Nothing
-here writes to Freshservice; posting still waits for "post" in the terminal.
+arrives in the session as Duq's reply on that ticket. /post is the only write to
+Freshservice: Duq's Post click on a dry run is his approval (2026-11-30). It runs
+post_note.py --post with the saved arguments, shows the result on the card, and
+tells the session so it logs the decision.
 
 Guards: the Host header must be this server (blocks DNS rebinding), and POST
 needs the per-run token in X-Token (a custom header other sites can't send
@@ -21,6 +25,7 @@ import http.server
 import os
 import pathlib
 import secrets
+import subprocess
 import sys
 import webbrowser
 
@@ -38,6 +43,51 @@ TOKEN = secrets.token_urlsafe(18)
 PAGE = (pathlib.Path(__file__).resolve().parent / "index.html").read_text().replace("__TOKEN__", TOKEN)
 INBOX = paths.TRIAGE / "inbox.log"
 REVIEW = paths.TRIAGE / "review-latest.json"
+PENDING = paths.TRIAGE / "pending"
+POST_NOTE = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "post_note.py"
+SCRIPTS = {"post_note.py": "\nPosted ", "set_status.py": "OK   "}  # the only writers, and their success marker
+
+
+def pending_today():
+    today = datetime.date.today().isoformat()
+    out = {}
+    for f in PENDING.glob("*.json") if PENDING.exists() else []:
+        try:
+            row = json.loads(f.read_text())
+        except ValueError:
+            continue
+        if row.get("date") == today:
+            out[f.stem] = {"to": row["to"], "text": row["text"]}
+    return json.dumps(out)
+
+
+def post(tid):
+    """Post SR-<tid>'s pending dry run. Renaming the file claims it, so a double click posts once."""
+    src, claim = PENDING / f"{tid}.json", PENDING / f"{tid}.posting"
+    try:
+        os.replace(src, claim)
+    except FileNotFoundError:
+        return 409, "Nothing waiting to post on this ticket (already posted, or no dry run)."
+    try:
+        row = json.loads(claim.read_text())
+        if row.get("date") != datetime.date.today().isoformat():
+            return 409, "That dry run is from an earlier day. Ask Claude for a fresh one."
+        script = row.get("script", "post_note.py")
+        if script not in SCRIPTS:
+            return 400, f"Unknown script {script}."
+        r = subprocess.run([sys.executable, str(POST_NOTE.parent / script), *row["argv"], "--post"],
+                           capture_output=True, text=True, timeout=60)
+        ok = r.returncode == 0 and SCRIPTS[script] in r.stdout
+        result = r.stdout.strip() if ok else f"FAILED, nothing confirmed posted.\n{(r.stderr or r.stdout).strip()[-600:]}"
+        if not ok:
+            os.replace(claim, src)  # keep it so Duq can retry
+        say.append(tid, "claude", result)
+        with open(INBOX, "a", encoding="utf-8") as fh:
+            line = " ".join(result.split())
+            fh.write(f"Review deck, SR-{tid}: {'POSTED from the deck, log it' if ok else 'POST FAILED from the deck'}: {line}\n")
+        return (200 if ok else 502), result
+    finally:
+        claim.unlink(missing_ok=True)
 
 
 def outbox_today():
@@ -75,15 +125,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.reply(200, REVIEW.read_text(), "application/json")
         if self.path == "/outbox.json":
             return self.reply(200, outbox_today(), "application/json")
+        if self.path == "/pending.json":
+            return self.reply(200, pending_today(), "application/json")
         self.reply(404, "not found")
 
     def do_POST(self):
-        if (self.path != "/send" or self.headers.get("Host") not in HOSTS
+        if (self.path not in ("/send", "/post") or self.headers.get("Host") not in HOSTS
                 or not secrets.compare_digest(self.headers.get("X-Token", ""), TOKEN)):
             return self.reply(403, "forbidden")
         n = int(self.headers.get("Content-Length") or 0)
         if n > 8000:
             return self.reply(413, "too long")
+        if self.path == "/post":
+            tid = self.rfile.read(n).decode().strip()
+            if not tid.isdigit():
+                return self.reply(400, "bad ticket id")
+            return self.reply(*post(tid))
         text = " ".join(self.rfile.read(n).decode("utf-8", "replace").split())  # one line per click
         if not text.startswith("Review deck, SR-"):
             return self.reply(400, "bad message")

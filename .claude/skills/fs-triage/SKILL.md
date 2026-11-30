@@ -72,7 +72,7 @@ steps 1 and 3.** Do not start the deck or Monitor.
    `sweep-*.json`: what is gone, new, or changed (`public_replies`,
    `private_notes`, `status`, `agent`). Drill only new or changed tickets.
 3. `nudge.py --post` (standing order: re-ping the agent when Duq's private
-   note is still unanswered after 2 working days). Note the count. Do not
+   note or the last auto ping is unanswered after 3 working days). Note the count. Do not
    escalate these; they show as Decided.
    Then `at_risk.py`, `precedents.py` and `precedents.py --digest`.
 4. For each ticket that needs Duq, run `drill.py <id>` (several ids per
@@ -131,8 +131,11 @@ steps 1 and 3.** Do not start the deck or Monitor.
   (`--reply` for a public reply as Duq). Text: his wording, else the
   prepared `responses[].text`, else the standard short forms in
   `preferences.md`. Show the recipient and text on the card (`say.py`).
-  Post with `--post` only
-  after he types "post" in the terminal. A deck click is never a "post".
+  The dry run puts a "Ready to post" box with a
+  **Post** button on the card; his click posts exactly that text (deck
+  `/post`), and the deck sends "POSTED from the deck, log it" to the inbox:
+  then run `log_decision.py`. Typing "post" in the terminal also works
+  (`--post`). Any other deck message is never a "post".
 - **No-write calls** ("No action", "I handled it", "I'll follow up"): no
   dry run.
 - **Status changes**: `set_status.py` only when he asks. Dry run first.
@@ -150,7 +153,9 @@ steps 1 and 3.** Do not start the deck or Monitor.
   requester with no answer or ETA; the same agent has a related open
   question.
 
-`post_note.py` and `set_status.py` need permission each time on purpose.
+`post_note.py` and `set_status.py` need permission each time on purpose
+when Claude runs them. The deck's Post button is Duq's own approval
+(2026-11-30) and posts without a Claude prompt.
 
 ---
 

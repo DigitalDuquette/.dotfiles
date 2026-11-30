@@ -14,6 +14,7 @@ Usage:
   post_note.py <ticket_id> "<text>" --reply --post     # send public reply
 """
 import argparse
+import datetime as dt
 import html
 import json
 import pathlib
@@ -60,8 +61,15 @@ def main():
     print(f"SR-{args.ticket_id}: {t['subject']}")
     print(f"To: {to}")
     print(f"Text: {args.text}")
+    pending = paths.TRIAGE / "pending" / f"{args.ticket_id}.json"
     if not args.post:
-        print("\nDry run. Re-run with --post to send.")
+        # The deck's Post button sends exactly this dry run (serve.py /post).
+        pending.parent.mkdir(exist_ok=True)
+        argv = [str(args.ticket_id), args.text] + (["--reply"] if args.reply else []) + \
+            [x for cc in args.cc for x in ("--cc", cc)]
+        pending.write_text(json.dumps({"argv": argv, "to": to, "text": args.text,
+                                       "date": dt.date.today().isoformat()}))
+        print("\nDry run. Post it from the deck card, or re-run with --post.")
         return
 
     req = urllib.request.Request(
@@ -74,6 +82,7 @@ def main():
         conv = json.load(r).get("conversation", {})
     print(f"\nPosted {endpoint} id={conv.get('id')} at {conv.get('created_at')}")
     print(f"https://{CONFIG['domain']}/a/tickets/{args.ticket_id}")
+    pending.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
