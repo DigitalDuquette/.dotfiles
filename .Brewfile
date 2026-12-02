@@ -121,10 +121,16 @@ cask "markedit"
 cask "krisp"
 # Multi-platform web browser
 cask "microsoft-edge"
+# Word, Excel, PowerPoint, Outlook, OneNote (cask skips AutoUpdate and OneDrive)
+cask "microsoft-office"
+# Meet, chat, call, and collaborate (not in the Mac App Store)
+cask "microsoft-teams"
 # Knowledge base that works on top of a local folder of plain text Markdown files
 cask "obsidian"
 # Scriptable JSON formatter and editor
 cask "ok-json"
+# Microsoft cloud file sync
+cask "onedrive"
 # Desktop virtualization software
 cask "parallels"
 # Collaboration platform for API development
@@ -133,6 +139,8 @@ cask "postman"
 cask "bruno"
 # Control your tools with a few keystrokes
 cask "raycast"
+# Rex terminal: private beta, no public cask yet (cask name unknown, uncomment when released)
+# cask "rex"
 # Team communication and collaboration software
 cask "slack"
 # File transfer application
