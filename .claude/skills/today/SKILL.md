@@ -8,7 +8,7 @@ description: >-
   since the last note, so a missed day is not lost. Use when Jared
   says /today, "log my day", "what did I do today", or "catch up my
   daily notes".
-argument-hint: "[YYYY-MM-DD]  (optional: capture only this day)"
+argument-hint: "[YYYY-MM-DD | auto]"
 allowed-tools: >-
   Read, Write, Edit, Glob,
   Bash(~/.claude/skills/today/scripts/day-bounds.sh:*),
@@ -46,6 +46,8 @@ All paths are relative to the vault root:
 ## 1. Pick the days
 
 - If an argument date is given, capture only that day.
+- If a note has a `Questions for Jared` bullet (written by `auto`), ask
+  those questions first. Fold the answers in and delete the bullet.
 - Otherwise, list `0-inbox/daily-notes/YYYY-MM-DD.md`.
   - No notes: the weekly review emptied the inbox. Start on the most
     recent Friday before today (the review's window starts on Friday).
@@ -95,6 +97,14 @@ the day, fields `name`, `date`, `attendees`, `key_points`,
 - This is the main source. Most of Jared's day is meetings, and Krisp
   holds the decisions, owners, and the why. Never ask Jared what a
   meeting was about; read it.
+- Krisp notes are weak, and some meetings have none. Read the transcript
+  of every meeting Jared was in: `get_multiple_documents`, `include:
+  ["transcript"]`, one meeting per call. A transcript can be 100k+
+  characters; send each to a subagent that reads all of it and returns
+  decisions, owners, and open questions. (2026-11-30: AI & OES had no
+  notes but a full transcript; asked Jared what it was about.)
+- Speaker labels are often wrong (Jared's lines tagged as Chad). Go by
+  content, not the label.
 
 **Outlook calendar:** `outlook_calendar_search`, `query: "*"`, the day,
 `order: "oldest"`.
@@ -133,9 +143,14 @@ the day, fields `name`, `date`, `attendees`, `key_points`,
 - Page with `offset` (25 per page). Stop when a page returns only
   message ids you have already seen; past the end, the API repeats
   the last result.
-- Thread replies: run the same date range with no sender. Keep only
-  messages in a `chatId` where Jared posted that day. These hold the
-  answers (a bot's findings, a pushback reply).
+- Thread replies: run the same date range with no sender. Page to the
+  end. Keep only messages in a `chatId` where Jared posted that day.
+  These hold the answers (a bot's findings, a pushback reply).
+  (2026-11-30: stopped at page 1 and missed Paige's replies that named
+  the COLT report.)
+- Name the other person in every 1:1 chat with `teams_list_chats`
+  (members). A 1:1 `chatId` holds both user ids. Never ask Jared who a
+  chat was with.
 - Asks of Jared: `query: "Jared"` with the same dates. Keep messages
   that ask him for something. This run also returns some of Jared's own
   posts that the `sender` run misses (2026-11-20: a channel post). Keep
@@ -174,20 +189,41 @@ sources goes in as he said it. Do not invent a why he did not give.
 If Jared is not at the keyboard or skips the question, write the
 draft as-is and add `- (no context captured)` as the last bullet.
 
+### Headless (`/today auto`)
+
+The Chief of Staff app runs `/today auto` with no one at the keyboard.
+Jared wants it to run and bother him only with what the sources cannot
+answer.
+
+- End on yesterday, unless it is 4 PM or later. Then end on today.
+- Do steps 1, 2, and the gap search above. Do not ask anything.
+- Write the notes (step 4). Put each gap you could not fill in a
+  `Questions for Jared` bullet, just before `Open loops`. One nested
+  bullet per question, by name. No gaps: no `Questions for Jared`
+  bullet. Never ask "Anything I missed?" here.
+- Make the last line of your reply exactly `N questions`, where N is
+  the number of questions you wrote (`0 questions` if none).
+
 ## 4. Write the notes
 
 One file per day: `0-inbox/daily-notes/YYYY-MM-DD.md`.
 
 - If the file exists, keep every line in it. Add only threads not
   already there. Jared writes in these notes by hand too.
-- Format, matching the vault's daily notes:
+- Format: keep it simple. Write ASD-STE100 Simplified Technical
+  English: short sentences, active voice, past tense for what Jared did.
   - A blank first line, then a flat bullet list. No headings, no
-    frontmatter.
-  - One bullet per thread. Lead with the why when there is one.
-  - Nested bullets for detail. Cite ids (PR #, issue #, IS26-nnn,
-    ticket #) instead of restating their content.
+    frontmatter, no nested detail.
+  - One bullet per thread: the action, then `Why:` and the reason.
+    One or two lines. Example: `Sent Josh and Mike an eddy current
+    wireframe. Why: the dashboard moves to Meridian on 12-4.`
+  - The why must come from a source or from Jared. If none gives it,
+    write the action only. Do not invent a why.
+  - Cite ids (PR #, issue #, IS26-nnn, ticket #) instead of restating
+    their content. Leave out meeting detail: Krisp keeps it.
   - Last bullet `Open loops`, nested: undecided items, asks waiting
-    on Jared, open questions on closed tasks.
+    on Jared, open questions on closed tasks. One line each, owner
+    first.
   - Wrap at 80 characters. A hook blocks longer lines.
   - No em dashes.
 - Do not commit. Jared commits.
@@ -196,20 +232,18 @@ Report which files you wrote or changed, and anything you skipped.
 
 ---
 
-## Reference example (2026-11-16)
+## Reference example (2026-12-01)
 
 ```markdown
 
-- Escalation sweep of old, stuck tickets. Pushed back to Jeff Wood on
-  splitting RIMAS transactions across periods; Jeff gave the month-end
-  trailer case. No decision yet.
-- Jason 1:1 follow-up: he can now bypass-merge his own PRs on
-  dev-guidelines, PADNOS-data-warehouse, api-collections (PR still
-  required). Reviewed his api-collections PR #48.
-- New process: IS26-632, recurring Freshservice scheduled ticket to review
-  expiring 1Password items from the Business Watchtower report. No
-  automated pipeline (needs a read-all-vaults service account). Open:
-  recurrence interval.
+- Swept the service desk queue (11 calls). Why: tickets were silent or
+  overdue. Closed SR-154837. Why: Covalent ended in 07/2025.
+- Asked SLG for an early build. Why: the freight MRT blocks the RIMAS
+  mobile and web rollout, and the December release can slip a week.
+- Requested 2x 2-core CPU packs for SQ2 in Coupa. Why: the Claude + Data
+  load.
+- Made Jonathan Nielsen an observer on the inventory inbox tickets.
 - Open loops
-  - RIMAS period split decision with Jeff Wood.
+  - Josh and Mike: yes or no on the eddy wireframe before 12-4.
+  - SR-160691 review on Thursday.
 ```
