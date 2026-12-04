@@ -2,26 +2,23 @@
 name: friday-packet
 description: >-
   Prepares the weekly Friday AI & OES send. Builds the AISC meeting notes PDF,
-  pulls Claude MTD overage from claude.ai into a Claude in Excel prompt and a
-  table image, drops the files in Downloads, and makes the reply-all draft.
+  turns Jared's pasted claude.ai Usage page into the overage image and the
+  claude-overage sheet update, drops the files in Downloads, and makes the
+  reply-all draft.
 allowed-tools: >-
   Read, Glob, Write, Bash, Edit,
-  mcp__claude-in-chrome__tabs_context_mcp,
-  mcp__claude-in-chrome__tabs_create_mcp,
-  mcp__claude-in-chrome__navigate,
-  mcp__claude-in-chrome__find,
-  mcp__claude-in-chrome__computer,
-  mcp__claude-in-chrome__javascript_tool,
+  mcp__krisp__search_meetings,
+  mcp__krisp__get_multiple_documents,
   mcp__claude_ai_Microsoft_365__outlook_email_search,
   mcp__claude_ai_Microsoft_365__read_resource,
-  mcp__claude_ai_Microsoft_365__outlook_create_reply_all_draft
+  mcp__claude_ai_Microsoft_365__outlook_create_reply_all_draft,
+  mcp__claude_ai_Microsoft_365__outlook_update_draft
 ---
 
 # Friday Packet
 
 Prepares the weekly Friday send to the AI & OES group (Kevin, JP, Ben, Chad,
-Heather). The email is a reply-all on Kevin's "AI & OES" invite with three
-things:
+Heather). The email is a reply-all on the "AI & OES" thread with three things:
 
 - Claude overage image in the body
 - `AI @ PADNOS <date>.pdf` (Jared exports this by hand)
@@ -33,217 +30,121 @@ the files go to `~/Downloads`.
 
 ---
 
-## What This Skill Does
-
-1. Reads the Monday meeting agenda from `2-areas/AI@PADNOS/aisc/meeting/`
-2. Expands all `[[wiki-links]]` inline (one level deep)
-3. Strips all hyperlinks — no URLs in the final output
-4. Converts to PDF using `md2pdf`
-5. Moves the PDF to the shared OneDrive Meeting Notes folder, and copies it to
-   `~/Downloads`
-6. Pulls Claude MTD overage from claude.ai, puts a Claude in Excel prompt on the
-   clipboard, and renders `~/Downloads/claude-overage-YYYY-MM-DD.png`
-7. Makes the reply-all draft if Jared has not made one
-
----
-
 ## Instructions for Claude
 
-### 1. Determine the Target Meeting Date
+### 1. Find the Meeting Note
 
 If invoked with an argument (e.g., `/friday-packet 2026-04-20`), use that date.
-
-Otherwise, find the most recent meeting note **on or before today**. The user
-creates the next week's agenda file before going into the meeting, so there will
-often be a future-dated file present. Ignore it.
+Otherwise use the most recent file **on or before today** in
+`2-areas/AI@PADNOS/aisc/meeting/`. Jared makes next week's agenda file before
+the meeting, so a future-dated file is often there. Ignore it.
 
 ```bash
-# List meeting files, filter to dates <= today, take the most recent
 today=$(date +%Y-%m-%d)
 ls 2-areas/AI@PADNOS/aisc/meeting/*.md | sort -r | while read f; do
   d=$(basename "$f" .md)
-  if [[ "$d" <= "$today" ]]; then echo "$f"; break; fi
+  if [[ "$d" < "$today" || "$d" == "$today" ]]; then echo "$f"; break; fi
 done
 ```
 
-The meeting note file is: `2-areas/AI@PADNOS/aisc/meeting/YYYY-MM-DD.md`
+If no file qualifies, tell Jared and stop.
 
-If no qualifying file is found, tell the user and stop.
+### 2. Fill Next Actions if Empty
 
-### 2. Read the Meeting Note and All Linked Files
+If the note's `## Next Actions` section is empty, offer to fill it from the
+meeting transcript:
 
-Read the meeting note. Then find all `[[wiki-links]]` in the document.
+1. `search_meetings` for that date, find "AI & OES". The transcript is about
+   2 hours (over 120k characters), so it saves to a file. Extract it with `jq`
+   and read it in chunks.
+2. List only clear action items: a task, with an owner or deadline when one
+   was said out loud. One short line each. Leave out discussion, priority
+   orders, vision talk, and norms.
+3. Krisp speaker labels are unreliable. Name an owner only when the name was
+   said out loud.
+4. Show the list. Add it to the note only after Jared says yes. Wrap at 80.
 
-For each wiki-link, search the vault for the target file:
-
-```bash
-VAULT="/Users/jjduqu/Library/Mobile Documents/iCloud~md~obsidian/Documents"
-find "$VAULT/padnos" -name "link-name.md" -not -path "*/4-archive/*"
-```
-
-Read each linked file's content. Wiki-link resolution is one level deep —
-linked files do not themselves contain wiki-links that need expanding.
-
-### 3. Build the Expanded Document
-
-Starting from the meeting note content:
-
-**Expand wiki-links:**
-Replace each `[[link-name]]` with the full content of the linked file. Drop the
-file's H1 heading if it would be redundant with the surrounding context (e.g.,
-`[[IDS Backlog]]` under a `## IDS` section doesn't need the `# IDS Backlog`
-heading repeated).
-
-**Strip Freshservice links — keep project codes only:**
-`[IS26-232](https://padnos.freshservice.com/...)` → `IS26-232`
-Pattern: any markdown link where the display text is a Freshservice code
-(IS-xxx, IS26-xxx, SR-xxxxx, CASE-xxxxx). Replace with just the code.
-
-**Strip SharePoint/OneDrive links — keep display text:**
-`[Link Text](https://padnos365.sharepoint.com/...)` → `Link Text`
-
-**Remove Zoom meeting blocks entirely:**
-Strip "Join Zoom Meeting" sections, Meeting IDs, Passcodes, one-tap mobile
-lines, join instruction URLs. These are useless in print.
-
-**Strip any remaining markdown links:**
-`[text](url)` → `text`
-No raw URLs should survive in the final document.
-
-### 4. Write Temporary Markdown
-
-Write the processed content to:
-
-```
-/tmp/aisc-packet-YYYY-MM-DD.md
-```
-
-120 character line length maximum. No emojis.
-
-### 5. Convert to PDF
+### 3. Build the AISC Notes PDF
 
 ```bash
-~/.local/bin/md2pdf /tmp/aisc-packet-YYYY-MM-DD.md
+python3 -I ~/.claude/scripts/aisc_packet.py YYYY-MM-DD
 ```
 
-This produces `/tmp/aisc-packet-YYYY-MM-DD.pdf`.
+The script expands `[[wiki-links]]` one level deep, drops the linked file's H1,
+keeps link text and drops URLs (Freshservice codes stay as `IS26-xxx`), removes
+Zoom join lines, renders with `md2pdf`, moves the PDF to the shared Meeting
+Notes folder, and copies it to `~/Downloads`. It stops if a link does not
+resolve or a URL survives. Fix the note, not the script output.
 
-### 6. Deliver to OneDrive and Downloads
+Rerun it whenever Jared edits the note.
 
-Move the PDF to the shared folder, then copy it to Downloads for the email:
+### 4. Claude Overage
 
-```bash
-NOTES="$HOME/Library/CloudStorage/OneDrive-PADNOS-InformationSolutions-aisc"
-NOTES="$NOTES/Artificial Intelligence/Meeting Notes"
-mv /tmp/aisc-packet-YYYY-MM-DD.pdf "$NOTES/AISC Notes YYYY-MM-DD.pdf"
-cp "$NOTES/AISC Notes YYYY-MM-DD.pdf" ~/Downloads/
-```
+Claude in Chrome cannot open claude.ai admin settings pages (a hard block), so
+Jared copies the page:
 
-### 7. Clean Up
-
-```bash
-rm -f /tmp/aisc-packet-YYYY-MM-DD.md
-```
-
-### 8. Claude Overage
-
-Source: `https://claude.ai/admin-settings/usage`, table "Spend limits by user".
-Jared must be signed in to claude.ai in Chrome as an org admin.
-
-1. Load the Chrome tools in one ToolSearch call. Call `tabs_context_mcp`, open a
-   new tab, and go to the Usage page.
-2. **Sort by MTD spend, highest first.** The page does not keep the sort after a
-   reload, and only 100 of ~148 users show on page 1. Unsorted, users with spend
-   can be on page 2. Use `find` for the "MTD spend" column header button and
-   click it. A JS `click()` on the `th` does not sort.
-3. Run this with `javascript_tool`. It waits for the table, checks the sort, and
-   stores the rows. Output over ~1500 characters gets truncated, so it returns
-   only the first chunk:
-
-   ```js
-   const main = () => document.querySelector('main')?.innerText || '';
-   for (let i = 0; i < 40 && !/ spent\n/.test(main()); i++)
-     await new Promise(r => setTimeout(r, 500));
-   const t = main();
-   const re = /([^\n\t]+)\n([^\s@]+@\S+)\s+\S+\s+\$([\d,]+\.\d\d)/g;
-   const all = [...t.matchAll(re)];
-   const amts = all.map(m => +m[3].replace(/,/g, ''));
-   if (!amts.every((v, i) => i === 0 || amts[i - 1] >= v))
-     throw new Error('not sorted by MTD desc');
-   window.__spend = [
-     'TOTAL\t' + t.match(/^\$([\d,]+\.\d\d) spent$/m)[1],
-     ...all.filter(m => m[3] !== '0.00')
-       .map(m => `${m[2]}\t${m[1].trim()}\t${m[3]}`)];
-   window.__spend.slice(0, 18).join('\n')
-   ```
-
-   If it throws "not sorted", click the header again (it may have sorted
-   ascending) and rerun. Then get the rest:
-
-   ```js
-   window.__spend.slice(18).join('\n')
-     + '\nROWS\t' + (window.__spend.length - 1)
-   ```
-
-4. Write both chunks, unchanged and in order, to `/tmp/claude-spend.tsv`, then
-   run:
+1. Ask Jared to open `claude.ai/admin-settings/usage`, sort "Spend limits by
+   user" by **MTD spend, highest first**, then Cmd+A, Cmd+C, and paste it in
+   chat.
+2. Write the paste, unchanged, to the scratchpad as `usage-page.txt`.
+3. Run:
 
    ```bash
-   python3 -I ~/.claude/scripts/claude_spend.py /tmp/claude-spend.tsv
+   python3 -I ~/.claude/scripts/claude_spend.py <scratchpad>/usage-page.txt
    ```
 
-   The script checks that the row count matches `ROWS` and that the user sum is
-   within $1 of the page header. If either check fails, stop and tell Jared. Do
-   not fix the numbers by hand. On success it puts the Claude in Excel prompt on
-   the clipboard and writes the image.
+   It checks the sort, checks that no user with spend can be on page 2, and
+   checks that the user sum is within $1 of the "$X spent" header. Then it
+   writes `~/Downloads/claude-overage-YYYY-MM-DD.png` and updates sheet
+   `claude-overage` in `ai-tooling.xlsx` through Excel: it updates this month's
+   rows, adds new users above the month total row, extends the total, and
+   saves. If a check fails, stop and tell Jared. Do not fix numbers by hand.
+4. **New month:** the script stops when the sheet has no rows for this month
+   yet. Ask Jared how he wants the new month block and total row set up. Do not
+   guess. `--no-excel` makes only the image.
 5. Read the PNG and check it looks right.
 
-### 9. Draft
+Do not edit `ai-tooling.xlsx` with openpyxl. It drops the charts, threaded
+comments, and the Claude in Excel add-in. Edit through Excel (AppleScript)
+only.
 
-Find this week's invite thread: search `query: "AI & OES"` with no sender,
-newest first. Kevin sometimes sends a new invite, so the subject can change (for
-example "AI & OES (Zoom - start at 10:30)"). Then search the Drafts folder for a
-draft on that subject.
+### 5. Draft
+
+Search `query: "AI & OES"` with no sender. Sort the dates yourself, newest
+first. The subject can change (for example "AI & OES (Zoom - start at
+10:30)"). Then search the Drafts folder for a draft on that subject.
 
 - **Draft exists:** leave it alone. Jared often makes it himself with the
   AI @ PADNOS PDF attached.
-- **No draft:** `outlook_create_reply_all_draft` on Kevin's invite with no body.
+- **No draft:** `outlook_create_reply_all_draft` with no body on Kevin's
+  invite. Kevin's invite is often not in the mailbox (calendar only). Then
+  reply-all on the newest thread message instead. If that message is Jared's
+  own, the draft puts Jared in To: `outlook_update_draft` To to the original
+  message's To list and Cc to `[]`.
 
 Never send.
 
-### 10. Report Back
+### 6. Report Back
 
-- Confirm the PDF location and filename
-- List which wiki-links were expanded
-- Note any links that could not be resolved
-- Overage: user count, total, header total, image path
+- PDF path and filename, wiki-links expanded, links not resolved
+- Overage: user count, total, header total, image path, sheet rows updated and
+  added
 - Draft: found or created, its subject, and what is already attached
 - Jared's remaining steps:
-  1. Open `claude-rollout.xlsx` (tab title shows `ai-tooling`), sheet
-     `claude-overage`, open Claude in Excel, paste the clipboard. G1 holds the
-     rules.
-  2. Export the AI @ PADNOS workbook PDF, if it is not already in the draft.
-  3. Put the overage image in the draft body, attach both PDFs, send.
-
----
-
-## Output
-
-- **PDF filename:** `AISC Notes YYYY-MM-DD.pdf` (date is the Monday meeting
-  date)
-- **Destination:** `$NOTES` from step 6, plus a copy in `~/Downloads`
-- **Overage image:** `~/Downloads/claude-overage-YYYY-MM-DD.png` (today's date)
+  1. Export the AI @ PADNOS workbook PDF, if it is not already in the draft.
+  2. Put the overage image in the draft body, attach both PDFs, send.
 
 ---
 
 ## Notes
 
-- The Excel tracking workbook PDF is a separate manual export
-- The overage image comes from the export, not from an Excel screenshot. The
-  sheet can be stale until Jared pastes the prompt into Claude in Excel.
-- Script: `~/.claude/scripts/claude_spend.py`. Run `--selftest` after you
-  change it.
-- Wiki-link resolution is one level deep
+- AI @ PADNOS PDF stays manual. Excel's export uses the saved print setup on
+  `rpa_ai` (5 portrait pages with the legend). Jared's export is a different
+  2-page landscape view of the table.
+- Scripts: `~/.claude/scripts/aisc_packet.py` and
+  `~/.claude/scripts/claude_spend.py`. Run `--selftest` after you change
+  either.
+- `md2pdf` hangs when stdin is an open pipe (background shells). The script
+  closes stdin. If you call `md2pdf` directly, add `< /dev/null`.
 - No URLs in the final output. Jonathan Padnos does not have Freshservice
   access. Project codes (IS26-xxx, etc.) are the identifiers that matter.
-- Focus on clean, readable content for print or iPad reading

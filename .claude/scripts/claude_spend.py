@@ -1,25 +1,31 @@
 #!/usr/bin/env python3
-"""Turn the claude.ai admin Usage page text into the weekly spend handoff.
+"""Turn a pasted claude.ai Usage page into the weekly overage image and sheet update.
 
-Input: TSV pulled from claude.ai/admin-settings/usage by the friday-packet JS snippet:
-  TOTAL<TAB>6,585.71          (page header "$X spent")
-  email<TAB>name<TAB>1,174.33 (one line per user with MTD > 0)
-  ROWS<TAB>33                 (row count the page reported, guards a dropped line)
+Input: the text Jared copies (Cmd+A, Cmd+C) from claude.ai/admin-settings/usage
+after sorting "Spend limits by user" by MTD spend, highest first.
 Output:
-  - clipboard: a Claude in Excel prompt (points at G1) plus the export as TSV
   - ~/Downloads/claude-overage-YYYY-MM-DD.png: table image for the email body
-Exits 1 if the per-user sum is more than $1 away from the page header total.
+  - ai-tooling.xlsx, sheet claude-overage: this month's rows updated or added
+    through Excel itself (openpyxl would drop the charts, comments and add-in)
+Exits 1, before touching anything, if the user sum is more than $1 off the page
+header, the list is not sorted, users with spend may be on page 2, or the
+sheet layout is not what the update expects.
 
-Usage: claude_spend.py <page.txt> | --selftest
+Usage: claude_spend.py <page.txt> [--no-excel] | --selftest
 """
 import datetime
 import html
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+BOOK = (pathlib.Path.home() / "Library/CloudStorage/OneDrive-PADNOS-InformationSolutions-aisc"
+        / "ai-tooling.xlsx")
+SHEET = "claude-overage"
+ROW = re.compile(r"([^\n\t]*)\n[ \t]*([^\s@]+@\S+)[ \t]*\n[ \t]*\S+[ \t]+\$([\d,]+\.\d\d)")
 
 
 def money(s):
@@ -27,37 +33,98 @@ def money(s):
 
 
 def parse(text):
-    """Return (header_total, [(email, name, mtd)]) with mtd > 0, highest first."""
-    header, expected, rows = None, None, []
-    for line in text.strip().splitlines():
-        f = line.split("\t")
-        if f[0] == "TOTAL":
-            header = money(f[1])
-        elif f[0] == "ROWS":
-            expected = int(f[1])
-        elif len(f) == 3 and "@" in f[0] and money(f[2]) > 0:
-            rows.append((f[0].strip(), f[1].strip(), money(f[2])))
-        else:
-            sys.exit(f"error: unexpected line: {line!r}")
-    if header is None or expected != len(rows):
-        sys.exit(f"error: need TOTAL and ROWS lines; got {len(rows)} rows, ROWS={expected}")
-    rows.sort(key=lambda r: -r[2])
-    return header, rows
+    """Return (header_total, [(email, name, mtd)]) for users with mtd > 0."""
+    head = re.search(r"^\$([\d,]+\.\d\d) spent\s*$", text, re.M)
+    if not head:
+        sys.exit("error: no '$X spent' header; paste the whole Usage page")
+    found = [(e, n.strip() or e.split("@")[0], money(m)) for n, e, m in ROW.findall(text)]
+    amts = [r[2] for r in found]
+    if not found or amts != sorted(amts, reverse=True):
+        sys.exit("error: users not sorted by MTD spend, highest first; sort and paste again")
+    shown = re.search(r"Showing \d+[–-](\d+) of (\d+)", text)
+    if shown and shown[1] != shown[2] and amts[-1] > 0:
+        sys.exit("error: last user on page 1 has spend, so page 2 may too")
+    return money(head[1]), [r for r in found if r[2] > 0]
 
 
 def check(header, rows):
     total = round(sum(r[2] for r in rows), 2)
-    if not rows or abs(total - header) > 1.00:
-        sys.exit(f"error: users sum to ${total:,.2f} but header says ${header:,.2f}. "
-                 "Page may be paged or still loading. Stop and look.")
+    if abs(total - header) > 1.00:
+        sys.exit(f"error: users sum to ${total:,.2f} but header says ${header:,.2f}. Stop and look.")
     return total
 
 
-def prompt(rows, today):
-    tsv = "\n".join(f"{e}\t{n}\t${m:,.2f}" for e, n, m in rows)
-    return (f"Use the instructions in cell G1 of the claude-overage sheet. "
-            f"Export date: {today:%Y-%m-%d} ({today:%B %Y}).\n---\n"
-            f"Email\tName\tMTD Spend\n{tsv}\n")
+def plan(sheet, rows, month, year):
+    """sheet: [(row_no, email, name, amount, month, year, c_formula)].
+    Return (updates [(row, amt)], adds [(email, name, amt)], total_row, first_month_row)."""
+    total = [r for r in sheet if not r[1] and r[6].startswith("=SUM(")]
+    cur = {r[1].lower(): r for r in sheet if r[4] == month and r[5] == year}
+    if not total or total[-1][0] != sheet[-1][0]:
+        sys.exit("error: no SUM total row at the bottom of the sheet; update it by hand")
+    if not cur:
+        sys.exit(f"error: no {month} {year} rows yet. New month: set up the block and total by hand")
+    t, first = total[-1][0], min(r[0] for r in cur.values())
+    if total[-1][6] != f"=SUM(C{first}:C{t - 1})" or max(r[0] for r in cur.values()) != t - 1:
+        sys.exit(f"error: total row formula {total[-1][6]} does not cover the {month} block")
+    names = {r[1].lower(): r[2] for r in sheet if r[1]}  # last full name used for that email
+    updates = [(cur[e.lower()][0], m) for e, _, m in rows
+               if e.lower() in cur and abs(cur[e.lower()][3] - m) > 0.005]
+    adds = [(e, names.get(e.lower(), n), m) for e, n, m in rows if e.lower() not in cur]
+    return updates, adds, t, first
+
+
+def osa(script):
+    return subprocess.run(["osascript", "-e", script], check=True, capture_output=True,
+                          text=True, timeout=180).stdout.strip()
+
+
+def q(s):
+    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def read_sheet():
+    out = osa(f'''set T to tab
+tell application "Microsoft Excel"
+	open (POSIX file {q(BOOK)})
+	set ws to worksheet {q(SHEET)} of workbook {q(BOOK.name)}
+	set n to first row index of (get end (range "C1048576" of ws) direction toward the top)
+	set v to value of range ("A3:E" & n) of ws
+	set f to formula of range ("C3:C" & n) of ws
+	set o to {{}}
+	repeat with i from 1 to count of v
+		set r to item i of v
+		set end of o to ((item 1 of r) as text) & T & ((item 2 of r) as text) & T & ((item 3 of r) as text) & T & ((item 4 of r) as text) & T & ((item 5 of r) as text) & T & ((item 1 of item i of f) as text)
+	end repeat
+	set AppleScript's text item delimiters to linefeed
+	return o as text
+end tell''')
+    sheet = []
+    for i, line in enumerate(out.splitlines()):
+        e, n, a, m, y, f = (line.split("\t") + [""] * 6)[:6]
+        sheet.append((i + 3, e, n, float(a or 0), m, int(float(y)) if y else 0, f))
+    return sheet
+
+
+def write_sheet(updates, adds, t, first):
+    cmds = [f'set value of range "C{r}" of ws to {m}' for r, m in updates]
+    if adds:
+        k = len(adds)
+        cmds.append(f'insert into range (entire row of range "A{t}:A{t + k - 1}" of ws) shift shift down')
+        for i, (e, n, m) in enumerate(adds):
+            cmds.append(f'set value of range "A{t + i}:E{t + i}" of ws to '
+                        f'{{{{{q(e)}, {q(n)}, {m}, {q(MONTH)}, {YEAR}}}}}')
+        cmds.append(f'set number format of range "C{t}:C{t + k - 1}" of ws to '
+                    f'(number format of range "C{t - 1}" of ws)')
+        t += k
+        cmds.append(f'set formula of range "C{t}" of ws to "=SUM(C{first}:C{t - 1})"')
+    body = "\n\t".join(cmds)
+    return float(osa(f'''tell application "Microsoft Excel"
+	set ws to worksheet {q(SHEET)} of workbook {q(BOOK.name)}
+	{body}
+	calculate
+	save workbook {q(BOOK.name)}
+	return (value of range "C{t}" of ws) as text
+end tell'''))
 
 
 def render(rows, total, today, out):
@@ -85,26 +152,39 @@ tfoot td{{font-weight:bold;border-top:2px solid #000}}</style>
 
 
 def selftest():
-    sample = "TOTAL\t12.50\nsandy@x.com\tSandy Gregory\t2.50\npaul@x.com\tPaul\t10.00\nROWS\t2\n"
-    header, rows = parse(sample)
-    assert header == 12.50
-    assert rows == [("paul@x.com", "Paul", 10.0), ("sandy@x.com", "Sandy Gregory", 2.5)], rows
+    page = ("$12.50 spent\nResets\nSpend limit\nActions\n    \nPaul\npaul@x.com\nUnlimited    $10.00    \n"
+            "    \n\njen@x.com\n$100\t$2.50    \n    \nSam\nsam@x.com\nUnlimited    $0.00    \n"
+            "Showing 1–3 of 3\n")
+    header, rows = parse(page)
+    assert header == 12.50 and rows == [("paul@x.com", "Paul", 10.0), ("jen@x.com", "jen", 2.5)], rows
     assert check(header, rows) == 12.50
+    sheet = [(3, "jen@x.com", "Jen Lewis", 1.0, "May", 2026, "1"),
+             (4, "paul@x.com", "Paul", 4.0, "June", 2026, "4"),
+             (5, "", "", 4.0, "", 0, "=SUM(C4:C4)")]
+    assert plan(sheet, rows, "June", 2026) == (
+        [(4, 10.0)], [("jen@x.com", "Jen Lewis", 2.5)], 5, 4)
     print("selftest ok")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    args = [a for a in sys.argv[1:] if a != "--no-excel"]
+    if len(args) != 1:
         sys.exit(__doc__)
-    if sys.argv[1] == "--selftest":
+    if args[0] == "--selftest":
         selftest()
         sys.exit()
     today = datetime.date.today()
-    header, rows = parse(pathlib.Path(sys.argv[1]).read_text())
+    MONTH, YEAR = f"{today:%B}", today.year
+    header, rows = parse(pathlib.Path(args[0]).read_text())
     total = check(header, rows)
-    subprocess.run(["pbcopy"], input=prompt(rows, today).encode(), check=True)
     out = pathlib.Path.home() / "Downloads" / f"claude-overage-{today:%Y-%m-%d}.png"
     render(rows, total, today, out)
-    print(f"{len(rows)} users, ${total:,.2f} (header ${header:,.2f})")
-    print(f"clipboard: Claude in Excel prompt + export")
-    print(f"image: {out}")
+    print(f"{len(rows)} users, ${total:,.2f} (header ${header:,.2f})\nimage: {out}")
+    if "--no-excel" in sys.argv:
+        sys.exit()
+    updates, adds, t, first = plan(read_sheet(), rows, MONTH, YEAR)
+    sheet_total = write_sheet(updates, adds, t, first) if updates or adds else None
+    print(f"sheet: {len(updates)} updated, {len(adds)} added"
+          + (f", {MONTH} total ${sheet_total:,.2f}" if sheet_total is not None else ", no changes"))
+    if sheet_total is not None and abs(sheet_total - total) > 0.01:
+        sys.exit(f"error: sheet total ${sheet_total:,.2f} != export ${total:,.2f}. Check the sheet.")
