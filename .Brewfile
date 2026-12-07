@@ -119,6 +119,8 @@ cask "macwhisper"
 cask "markedit"
 # Background Audio Removal
 cask "krisp"
+# Updater for Office, Edge, and Teams (Office cask skips it)
+cask "microsoft-auto-update"
 # Multi-platform web browser
 cask "microsoft-edge"
 # Word, Excel, PowerPoint, Outlook, OneNote (cask skips AutoUpdate and OneDrive)
