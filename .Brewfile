@@ -141,8 +141,8 @@ cask "postman"
 cask "bruno"
 # Control your tools with a few keystrokes
 cask "raycast"
-# Rex terminal: private beta, no public cask yet (cask name unknown, uncomment when released)
-# cask "rex"
+# Terminal with persistent sessions (replaced Ghostty)
+cask "rex-app"
 # Team communication and collaboration software
 cask "slack"
 # File transfer application
