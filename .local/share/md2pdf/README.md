@@ -15,8 +15,9 @@ That's it. `npx` handles downloading md-to-pdf on first run.
 ## Files
 
 ```
-~/.local/bin/md2pdf              # wrapper script (in PATH)
-~/.local/lib/md2pdf/
+~/.local/bin/md2pdf              # symlink to ../share/md2pdf/md2pdf
+~/.local/share/md2pdf/
+├── md2pdf                       # entry script
 ├── README.md                    # this file
 ├── border-print.css             # Border theme adapted for print
 └── config.js                    # md-to-pdf configuration
@@ -61,7 +62,7 @@ Edit `config.js` to change PDF options (margins, paper size).
 
 ```bash
 dotfiles add ~/.local/bin/md2pdf
-dotfiles add ~/.local/lib/md2pdf/
+dotfiles add ~/.local/share/md2pdf/
 dotfiles commit -m "Add md2pdf: markdown to PDF with Border theme"
 dotfiles push
 ```
