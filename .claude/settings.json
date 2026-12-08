@@ -92,6 +92,11 @@
             "type": "command",
             "command": "python3 ~/.claude/hooks/auto_allow_readonly_bash.py",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/check_md_ste100.py",
+            "timeout": 10
           }
         ]
       }
@@ -103,6 +108,11 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/check_md_line_wrap.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/check_md_ste100.py",
             "timeout": 10
           }
         ]
