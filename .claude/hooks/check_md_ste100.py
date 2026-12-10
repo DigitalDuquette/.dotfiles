@@ -14,6 +14,8 @@ Checks:
   - Common non-approved words, with the approved alternative.
 
 Exempt: fenced code, front matter, headings, tables, quotes.
+Opt out: a file whose front matter has `ste: off` is not checked. Use it
+for text people read to be persuaded (reviews, exec updates, proposals).
 shortcut: no full STE dictionary, only a small word list; extend
 NON_APPROVED when a word keeps showing up.
 """
@@ -111,6 +113,17 @@ def check(text, paragraphs=True):
     return out
 
 
+STE_OFF = re.compile(r"^ste:\s*off\s*$", re.M | re.I)
+
+
+def ste_off(text):
+    """True if the front matter has `ste: off`."""
+    if not text.startswith("---"):
+        return False
+    end = text.find("\n---", 3)
+    return end > 0 and bool(STE_OFF.search(text[3:end]))
+
+
 def selftest():
     doc = ("---\ntitle: x\n---\n# Heading is ignored\n\n"
            "The file was deleted by the script.\n\n"
@@ -132,6 +145,9 @@ def selftest():
     long_comment = " ".join(["Do it."] * 7)
     assert check(long_comment, paragraphs=False) == []
     assert check(long_comment) != []
+    assert ste_off("---\nste: off\n---\nIt was done.\n")
+    assert not ste_off("---\ntitle: x\n---\nste: off\n")
+    assert not ste_off("ste: off\n")
     print("ok")
 
 
@@ -193,6 +209,8 @@ def main():
     try:
         text = open(path, encoding="utf-8").read()
     except OSError:
+        return
+    if ste_off(text):
         return
     v = check(text)
     if v:

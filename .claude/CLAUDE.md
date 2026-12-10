@@ -34,5 +34,10 @@ exempt from the 80 character rule.
 
 Write plainly. 
 
-Follow ASD-STE100 Simplified Technical English.
+Use ASD-STE100 Simplified Technical English for text that AI reads:
+skills, commands, prompts, AGENTS.md and CLAUDE.md, vault notes, PR
+bodies. For text that persuades or gives feedback to people
+(performance reviews, exec updates, proposals), write plainly. STE
+limits are optional there. Put `ste: off` in the front matter of those
+files, so the STE hook skips them.
 
