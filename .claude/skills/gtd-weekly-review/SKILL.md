@@ -6,8 +6,9 @@ description: >-
   update and private notes. Use when conducting weekly
   review, processing daily notes, or preparing team updates.
 allowed-tools: >-
-  Read, Glob, Write, Bash,
-  mcp__claude_ai_Microsoft_365__chat_message_search
+  Read, Glob, Write, Edit, Bash,
+  mcp__claude_ai_Microsoft_365__chat_message_search,
+  mcp__krisp__search_meetings, mcp__krisp__get_multiple_documents
 ---
 
 # GTD Weekly Review
@@ -47,15 +48,13 @@ date +%Y-W%V
 Create the review file as `2-areas/reviews/weekly/YYYY-WW.md` (e.g.,
 `2026-W02.md`)
 
-### 2. Process Meeting Transcripts (if any)
+### 2. Review the Week's Meetings
 
-Always execute the `/meeting-review` workflow first — it pulls the week's
-meetings straight from the Krisp MCP, so there is no filesystem inbox to
-check. Read `~/.claude/commands/meeting-review.md` and follow it
-end-to-end.
+Always do this step first. Read `meeting-review.md` in this skill's
+directory and follow it to the end. It pulls the week's meetings from
+Krisp, writes the meeting log, and routes 1:1s.
 
-- If `/meeting-review` finds no meetings in the window, skip to
-  Step 3.
+- If it finds no meetings in the window, skip to Step 3.
 - Otherwise, after it completes, the file
   `2-areas/reviews/weekly/YYYY-WXX-meetings.md` will exist. Read it as one
   more input alongside daily notes in the steps that follow.
@@ -137,7 +136,7 @@ For each daily note, extract relevant content:
 - Reference materials
 
 If `2-areas/reviews/weekly/YYYY-WXX-meetings.md` exists for this week
-(created by `/meeting-review` in Step 2), also read it and extract:
+(written in Step 2), also read it and extract:
 
 - Meeting decisions and themes
 - 1:1 highlights worth folding into Private Notes
@@ -230,14 +229,13 @@ These items belong exclusively in Private Notes.
 - Keep this section detailed—it becomes searchable archive
 - If no daily note exists for a day, omit that day's section
 
-### 8. Propose Now Updates to INDEX
+### 8. Update Now in INDEX
 
 Read `INDEX.md` at the vault root and note the current `## Now` section.
 
 Read the Team Update and Private Notes you just wrote, the meeting log if
 any, and the last 2-3 weekly review files in `2-areas/reviews/weekly/`.
-From them, propose 3-5 candidate items for the `## Now` section of
-`INDEX.md`.
+From them, pick 3-5 items for the `## Now` section of `INDEX.md`.
 
 Criteria for a good Now item:
 
@@ -248,26 +246,13 @@ Criteria for a good Now item:
 - Could be a project name, decision point, person dynamic, or emerging
   trend
 
-Append the proposals to the bottom of the weekly review file in a section
-like this:
-
-```md
-## INDEX Now Suggestions
-
-Proposed updates for the Now section of `INDEX.md` based on this week's
-signal. Curate into `INDEX.md` manually.
-
-- <proposed item with brief reasoning>
-- <proposed item with brief reasoning>
-- <proposed item with brief reasoning>
-```
-
-Do not edit `INDEX.md` directly. Curation is manual.
+Replace the list in `## Now` and its "Updated" line. Keep the line above
+it. One item per bullet, two lines at most. Link the topic file in
+`2-areas/topics/` when one exists. Jared reviews the change in the git
+diff. Do not ask first (changed 2026-12-10: manual curation never
+happened).
 
 ### 9. Archive Processed Daily Notes
-
-Note: meeting transcripts were already archived by `/meeting-review` in
-Step 2. This step only handles daily notes.
 
 After successfully creating the weekly review, move the processed daily
 notes to the archive:
