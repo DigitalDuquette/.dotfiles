@@ -26,7 +26,7 @@ Contacts.app is the approval step. This command never writes to a contact store.
 
 `$ARGUMENTS` can give the window start (for example `6 months ago` or
 `2026-04-01`). If it is empty, use the most recent Friday before today (same
-convention as `/meeting-review`).
+convention as `/gtd-weekly-review`).
 
 Output folder: `~/Downloads/contact-sweep-YYYY-MM-DD/` (today's date), one
 `First-Last.vcf` file per person so Jared can review them one at a time.
