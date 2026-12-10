@@ -49,17 +49,6 @@ the Team Update, this section stays as detailed as it needs to be.
 
 ---
 
-## Action Items for Fresh
-
-- [ ] Monitor missing-image count post-2.15.4; confirm inspectors are on
-      the latest app version
-- [ ] Deliver scale API stubs to Post Industria; core MVP endpoints by
-      end of July
-- [ ] Final testing + deploy of the scheduled receiver rewrite next week
-- [ ] Review queued PRs (incl. the 18-file warehouse pipeline PR)
-
----
-
 ## Meeting Log
 
 See [[2026-W27-meetings]] for the detailed meeting log.
