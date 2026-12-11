@@ -157,8 +157,8 @@ cask "windows-app"
 cask "calibre"
 # Developer platform
 cask "dotnet-sdk"
-# Developer platform
-cask "dotnet-sdk@8"
+# .NET 10 LTS, pinned by Meridian POS global.json
+cask "dotnet-sdk@10"
 # markdown to quicklook
 cask "qlmarkdown"
 # Voice and text chat
