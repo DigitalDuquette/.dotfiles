@@ -19,7 +19,6 @@ Short holiday week, almost all of it on the inspection app image outage
 down.
 
 - 8 PRs merged across 4 repos, mostly inspection image outage
-  ([[2-areas/reviews/dev-activity/DigitalDuquette/2026-W27|full PR list]])
 - Audit dashboard now quantifies missing app images
 - App fix 2.15.4 live Thursday — miss rate already dropping
 - Production-tracking data drops fixed (orchestration moved to SQL

@@ -173,15 +173,22 @@ Content:
 - Format as a post ready to share with the team
 - Summarize shipped PRs from Step 3 as one theme-level bullet. Example:
   "Shipped 8 PRs across 4 repos, nearly all for the inspection image
-  outage". Do not list individual PRs. End the bullet with a wiki-link
-  to the dev-activity note:
-  `[[2-areas/reviews/dev-activity/DigitalDuquette/YYYY-Www|full PR list]]`
+  outage". Do not list individual PRs. Do not add a link. Jared pastes
+  the Team Update into Teams, and a wiki-link does not work there
+  (changed 2026-12-11).
 - If a meeting log exists, pull only the most shareable decision or
   theme from it
 - Fold in Teams-mined wins and public commitments from Step 5. A team
   milestone in a channel is Team Update material.
 - Remove sensitive or non-essential details
-- Write in first person ("We shipped...", "I reviewed...")
+- Do not write "I". It reads as selfish. For Jared's own work, state
+  the outcome with no subject ("22 PRs merged", "Campaigns built").
+  For work by a team member or vendor, name the person. Example: "Bob
+  rebuilt Rail ADI". Daily notes and meeting notes mix both. Check who
+  did the work before you write the bullet (changed 2026-12-11).
+- When a team member closes out work or does it well, add a short word
+  of praise in the bullet ("great work", "nice job closing it out").
+  Keep it to a few words, and only for real wins (changed 2026-12-11).
 - Keep items in bullet list
 
 **DO NOT include in Team Update:**
