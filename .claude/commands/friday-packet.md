@@ -72,9 +72,21 @@ python3 -I ~/.claude/scripts/aisc_packet.py YYYY-MM-DD
 
 The script expands `[[wiki-links]]` one level deep, drops the linked file's H1,
 keeps link text and drops URLs (Freshservice codes stay as `IS26-xxx`), removes
-Zoom join lines, renders with `md2pdf`, moves the PDF to the shared Meeting
-Notes folder, and copies it to `~/Downloads`. It stops if a link does not
-resolve or a URL survives. Fix the note, not the script output.
+Zoom join lines, renders with `md2pdf`, and writes the PDF to `~/Downloads`.
+It stops if a link does not resolve or a URL survives. Fix the note, not the
+script output.
+
+Then upload the PDF with `sharepoint_upload_file`. Jared does not sync the
+SharePoint library to his Mac, so there is no local copy of the folder.
+
+- driveId: `b!TfLI0BU3j0WK3VW1YP18dJGo7YD56TFHp2RIwm4QYD2JcNMtC_N3Q6fiO83glP1p`
+- parentItemId: `01UZI37WKMXFO5YCDVW5FI4BKRINOXL5LZ`
+  (Artificial Intelligence/Meeting Notes on the
+  informationsolutions-ArtificialIntelligence site)
+- contentBase64: a file reference, `sha256:<hash>:<absolute path>`, from
+  `shasum -a 256`. Set expectedBytes from `stat -f %z`.
+- conflictBehavior: `fail`. If Jared edits the note and you rerun, use
+  `replace` for that same file only.
 
 Rerun it whenever Jared edits the note.
 
@@ -98,7 +110,9 @@ Jared copies the page:
    writes `~/Downloads/claude-overage-YYYY-MM-DD.png` and updates sheet
    `claude-overage` in `ai-tooling.xlsx` through Excel: it updates this month's
    rows, adds new users above the month total row, extends the total, and
-   saves. If a check fails, stop and tell Jared. Do not fix numbers by hand.
+   saves. Excel opens the workbook from its SharePoint URL (`ms-excel:ofe|u|`),
+   so no local OneDrive sync is needed. The save goes to the cloud copy. If a
+   check fails, stop and tell Jared. Do not fix numbers by hand.
 4. **New month:** the script stops when the sheet has no rows for this month
    yet. Ask Jared how he wants the new month block and total row set up. Do not
    guess. `--no-excel` makes only the image.

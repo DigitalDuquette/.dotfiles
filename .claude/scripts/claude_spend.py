@@ -6,7 +6,8 @@ after sorting "Spend limits by user" by MTD spend, highest first.
 Output:
   - ~/Downloads/claude-overage-YYYY-MM-DD.png: table image for the email body
   - ai-tooling.xlsx, sheet claude-overage: this month's rows updated or added
-    through Excel itself (openpyxl would drop the charts, comments and add-in)
+    through desktop Excel, opened from SharePoint (no local sync needed)
+    (openpyxl would drop the charts, comments and add-in)
 Exits 1, before touching anything, if the user sum is more than $1 off the page
 header, the list is not sorted, users with spend may be on page 2, or the
 sheet layout is not what the update expects.
@@ -20,10 +21,13 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-BOOK = (pathlib.Path.home() / "Library/CloudStorage/OneDrive-PADNOS-InformationSolutions-aisc"
-        / "ai-tooling.xlsx")
+# Opened from SharePoint, not a local sync, so no OneDrive sync is needed on this Mac
+BOOK_URL = ("https://padnos365.sharepoint.com/teams/informationsolutions-ArtificialIntelligence"
+            "/Shared%20Documents/ai-tooling.xlsx")
+BOOK = "ai-tooling.xlsx"
 SHEET = "claude-overage"
 ROW = re.compile(r"([^\n\t]*)\n[ \t]*([^\s@]+@\S+)[ \t]*\n[ \t]*\S+[ \t]+\$([\d,]+\.\d\d)")
 
@@ -82,11 +86,21 @@ def q(s):
     return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def open_book():
+    """Open the cloud workbook in desktop Excel and wait until AppleScript can see it."""
+    subprocess.run(["open", f"ms-excel:ofe|u|{BOOK_URL}"], check=True)
+    for _ in range(36):
+        if BOOK in osa('tell application "Microsoft Excel" to get (name of every workbook) as text'):
+            return
+        time.sleep(5)
+    sys.exit(f"error: Excel did not open {BOOK} from SharePoint in 3 minutes")
+
+
 def read_sheet():
+    open_book()
     out = osa(f'''set T to tab
 tell application "Microsoft Excel"
-	open (POSIX file {q(BOOK)})
-	set ws to worksheet {q(SHEET)} of workbook {q(BOOK.name)}
+	set ws to worksheet {q(SHEET)} of workbook {q(BOOK)}
 	set n to first row index of (get end (range "C1048576" of ws) direction toward the top)
 	set v to value of range ("A3:E" & n) of ws
 	set f to formula of range ("C3:C" & n) of ws
@@ -119,10 +133,10 @@ def write_sheet(updates, adds, t, first):
         cmds.append(f'set formula of range "C{t}" of ws to "=SUM(C{first}:C{t - 1})"')
     body = "\n\t".join(cmds)
     return float(osa(f'''tell application "Microsoft Excel"
-	set ws to worksheet {q(SHEET)} of workbook {q(BOOK.name)}
+	set ws to worksheet {q(SHEET)} of workbook {q(BOOK)}
 	{body}
 	calculate
-	save workbook {q(BOOK.name)}
+	save workbook {q(BOOK)}
 	return (value of range "C{t}" of ws) as text
 end tell'''))
 

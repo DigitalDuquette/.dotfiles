@@ -80,9 +80,9 @@ Find all daily notes for the target week from `0-inbox/daily-notes/`:
 
 - Daily notes use format: `YYYY-MM-DD.md`
 - Read all notes in the folder, regardless of date.
-- If a weekday in the window has no daily note, `/today` was not run
+- If a weekday in the window has no daily note, `/yesterday` was not run
   that day. Steps 3 and 5 already cover its GitHub and Teams activity.
-  Run `~/.claude/skills/today/scripts/fs-tasks-day.sh YYYY-MM-DD` for
+  Run `~/.claude/skills/yesterday/scripts/fs-tasks-day.sh YYYY-MM-DD` for
   that day to add its Freshservice project tasks (rows marked `mine`
   only). Treat the result as a daily note with no context: the what,
   not the why. In the Daily Note Review, mark that day
@@ -292,7 +292,7 @@ Desktop, the phone, and ChatGPT. For each capture file (skip `.gitkeep`):
 
 ### 11. Archive Quiet Topic Files
 
-`/today` writes topic files to `2-areas/topics/`. Move a topic file to
+`/yesterday` writes topic files to `2-areas/topics/`. Move a topic file to
 `4-archive/topics/` when the last date in its Log is more than 60 days
 ago. Use `mv`. List the moved files in the report. Do not ask first.
 
