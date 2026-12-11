@@ -2,8 +2,9 @@
 """Build the AISC Notes PDF for one Monday meeting and deliver it.
 
 Expands [[wiki-links]] one level deep, keeps link text and drops URLs,
-removes Zoom join lines, renders with md2pdf, moves the PDF to the shared
-Meeting Notes folder, and copies it to ~/Downloads.
+removes Zoom join lines, renders with md2pdf, and writes the PDF to
+~/Downloads. Claude uploads it to the SharePoint Meeting Notes folder
+with the M365 connector.
 Exits 1 if a link can't be resolved or any URL survives.
 
 Usage: aisc_packet.py YYYY-MM-DD | --selftest
@@ -16,8 +17,7 @@ import sys
 import tempfile
 
 VAULT = pathlib.Path.home() / "Library/Mobile Documents/iCloud~md~obsidian/Documents/padnos"
-NOTES = (pathlib.Path.home() / "Library/CloudStorage/OneDrive-PADNOS-InformationSolutions-aisc"
-         / "Artificial Intelligence/Meeting Notes")
+OUT = pathlib.Path.home() / "Downloads"
 ZOOM = re.compile(r"zoom\.us|Join Zoom|Meeting ID|Passcode|One tap mobile|Find your local number", re.I)
 
 
@@ -64,6 +64,5 @@ if __name__ == "__main__":
         # stdin closed: md-to-pdf reads stdin when it is a pipe and hangs
         subprocess.run([str(pathlib.Path.home() / ".local/bin/md2pdf"), str(src)],
                        stdin=subprocess.DEVNULL, check=True, timeout=180)
-        shutil.move(src.with_suffix(".pdf"), NOTES / name)
-    shutil.copy(NOTES / name, pathlib.Path.home() / "Downloads" / name)
-    print(f"{NOTES / name}\n~/Downloads/{name}")
+        shutil.move(src.with_suffix(".pdf"), OUT / name)
+    print(OUT / name)
