@@ -1,25 +1,74 @@
-# 1. Stage the merged repo to each host (run from your Mac)
-cd ~/Developer/GitHub/dev-guidelines
-git checkout main && git pull --ff-only
+#!/usr/bin/env bash
+#
+# deploy__dev-guidelines — stage dev-guidelines to every RHEL host, run bootstrap,
+# verify the logrotate fix (PR #235), force the first rotation, clean up.
+#
+# Run from your Mac:   deploy__dev-guidelines   (linked into ~/.local/bin)
+# Override hosts:      HOSTS="is-dev-01 is-dev-02" deploy__dev-guidelines
+#
+# Each host prompts for sudo (ssh -t). Hosts run one at a time; a failure
+# on one host is reported at the end instead of stopping the others.
 
-for h in is-dev-01 is-dev-02 is-prod-01 rhel-dev-local01; do
-  echo "=== $h ==="
-  rsync -a --delete --exclude .git ./ "$h":/tmp/dev-guidelines/
+set -uo pipefail
+
+REPO="${REPO:-$HOME/Developer/GitHub/dev-guidelines}"
+HOSTS="${HOSTS:-is-dev-01 is-dev-02 is-prod-01 rhel-dev-local01}"
+STAGE=/tmp/dev-guidelines
+LOGROTATE_FILES="/etc/logrotate.d/deploy-runner /etc/logrotate.d/padsql"
+
+failed=()
+fail() { failed+=("$1: $2"); echo "  ✗ $2"; }
+
+# --- 1. Pull merged main -----------------------------------------------------
+cd "$REPO" || { echo "No repo at $REPO"; exit 1; }
+git checkout main && git pull --ff-only || { echo "git pull failed"; exit 1; }
+
+for h in $HOSTS; do
+  echo ""
+  echo "======================================== $h"
+
+  # --- 2. Stage to /tmp ------------------------------------------------------
+  # /tmp, not a home dir: setup-padsql.sh runs install.sh as svc_padnos,
+  # which cannot read inside a 700 home directory.
+  if ! rsync -a --delete --exclude .git ./ "$h:$STAGE/"; then
+    fail "$h" "rsync"; continue
+  fi
+
+  # --- 3. Bootstrap ----------------------------------------------------------
+  ssh -t "$h" "sudo bash $STAGE/infrastructure/rhel/bootstrap.sh" \
+    || fail "$h" "bootstrap reported failed runbooks (see output above)"
+
+  # --- 4. Verify both logrotate configs have the su line ---------------------
+  n="$(ssh "$h" "grep -l 'su root pipeline' $LOGROTATE_FILES 2>/dev/null | wc -l")"
+  if [[ "${n// /}" == "2" ]]; then
+    echo "  ✓ both logrotate configs have 'su root pipeline'"
+  else
+    fail "$h" "only ${n// /}/2 logrotate configs have 'su root pipeline'"
+  fi
+
+  # --- 5. Dry run, then force the first rotation -----------------------------
+  # -f: a log logrotate has never recorded counts as just rotated, so a
+  # weekly log would otherwise wait another week. Look for
+  # "creating new ... mode = 0664 uid = 0 gid = <pipeline gid>".
+  ssh -t "$h" "
+    if sudo logrotate -d $LOGROTATE_FILES 2>&1 | grep -E 'error|insecure'; then
+      echo '  ✗ dry run reported errors — skipping forced rotation'; exit 1
+    fi
+    echo '  ✓ dry run clean'
+    sudo logrotate -vf $LOGROTATE_FILES 2>&1 | grep -E 'error|renaming|creating new'
+    true
+  " || fail "$h" "logrotate dry run"
+
+  # --- 6. Clean up staging ---------------------------------------------------
+  ssh "$h" "rm -rf $STAGE"
 done
 
-# 2. Bootstrap, one host at a time (-t so sudo can prompt)
-ssh -t is-dev-01 'sudo bash /tmp/dev-guidelines/infrastructure/rhel/bootstrap.sh'
-ssh -t is-dev-02 'sudo bash /tmp/dev-guidelines/infrastructure/rhel/bootstrap.sh'
-ssh -t is-prod-01 'sudo bash /tmp/dev-guidelines/infrastructure/rhel/bootstrap.sh'
-ssh -t rhel-dev-local01 'sudo bash /tmp/dev-guidelines/infrastructure/rhel/bootstrap.sh'
-
-# 3. Verify the fix landed, then clean up staging
-for h in is-dev-01 is-dev-02 is-prod-01 rhel-dev-local01; do
-  printf '%-12s ' "$h"
-  ssh "$h" 'grep -c "date +\"%Y-%m-%dT%H:%M:%S%:z\"" /opt/pipeline/deploy-runner.sh'
-done
-
-for h in is-dev-01 is-dev-02 is-prod-01 rhel-dev-local01; do
-  ssh "$h" 'rm -rf /tmp/dev-guidelines'
-done
-
+echo ""
+echo "========================================"
+if (( ${#failed[@]} )); then
+  echo "  Problems:"
+  printf '    %s\n' "${failed[@]}"
+  exit 1
+fi
+echo "  All hosts done. Within 5 min, check each runner writes to the new log:"
+echo "    ssh <host> tail -n 3 /var/log/deploy-runner/deploy-runner.log"
