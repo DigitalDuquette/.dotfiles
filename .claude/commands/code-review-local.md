@@ -1,5 +1,5 @@
 ---
-allowed-tools: Bash(gh issue view:*), Bash(gh search:*), Bash(gh issue list:*), Bash(gh pr diff:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh repo view:*), Bash(gh api:*), Bash(git fetch:*), Bash(git worktree:*), Bash(padsql-exec:*), Bash(padsql-deploy:*), Bash(ssh rhel-dev-local01:*), Read(~/obsidian-vault/padnos/**), Write(~/obsidian-vault/padnos/**), Glob(~/obsidian-vault/padnos/**), Grep(~/obsidian-vault/padnos/**), Read(/Users/jjduqu/Library/Mobile Documents/iCloud~md~obsidian/Documents/padnos/**), Write(/Users/jjduqu/Library/Mobile Documents/iCloud~md~obsidian/Documents/padnos/**), Glob(/Users/jjduqu/Library/Mobile Documents/iCloud~md~obsidian/Documents/padnos/**), Grep(/Users/jjduqu/Library/Mobile Documents/iCloud~md~obsidian/Documents/padnos/**), Read(/Users/jjduqu/Developer/GitHub/**), Glob(/Users/jjduqu/Developer/GitHub/**), Grep(/Users/jjduqu/Developer/GitHub/**)
+allowed-tools: Bash(gh issue view:*), Bash(gh search:*), Bash(gh issue list:*), Bash(gh pr diff:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh repo view:*), Bash(gh api:*), Bash(git fetch:*), Bash(git worktree:*), Bash(padsql-exec:*), Bash(padsql-deploy:*), Bash(ssh rhel-dev-local01:*), Read(~/obsidian-vault/padnos/**), Write(~/obsidian-vault/padnos/**), Glob(~/obsidian-vault/padnos/**), Grep(~/obsidian-vault/padnos/**), Read(/Users/jjduqu/Library/Mobile Documents/iCloud~md~obsidian/Documents/padnos/**), Write(/Users/jjduqu/Library/Mobile Documents/iCloud~md~obsidian/Documents/padnos/**), Glob(/Users/jjduqu/Library/Mobile Documents/iCloud~md~obsidian/Documents/padnos/**), Grep(/Users/jjduqu/Library/Mobile Documents/iCloud~md~obsidian/Documents/padnos/**), Read(/Users/jjduqu/Developer/PADNOS/**), Glob(/Users/jjduqu/Developer/PADNOS/**), Grep(/Users/jjduqu/Developer/PADNOS/**)
 description: Code review a pull request against team standards, with gated live verification
 argument-hint: "[REPO] <PR_NUMBER>"
 ---
@@ -33,7 +33,7 @@ I was given: $ARGUMENTS
 
 2. **Route to the live team standards.** The standards live in the
    local dev-guidelines checkout at
-   `/Users/jjduqu/Developer/GitHub/dev-guidelines` (run
+   `/Users/jjduqu/Developer/PADNOS/dev-guidelines` (run
    `git -C <path> fetch && git -C <path> log -1 origin/main --format=%cr`
    and note if the local checkout looks stale). Based on the changed
    file types, read the matching docs BEFORE reviewing — review
@@ -128,7 +128,7 @@ only (`tsq1`, `tsq2`, `mssql-dev-01`, `mssql-dev-02`); never pass
 
 1. Create a worktree of the PR branch (do not disturb the main
    checkout):
-   `git -C ~/Developer/GitHub/<repo> fetch origin <HEAD_REF> && git -C ~/Developer/GitHub/<repo> worktree add <scratchpad>/pr-<PR_NUMBER> FETCH_HEAD`
+   `git -C ~/Developer/PADNOS/<repo> fetch origin <HEAD_REF> && git -C ~/Developer/PADNOS/<repo> worktree add <scratchpad>/pr-<PR_NUMBER> FETCH_HEAD`
 2. Deploy the component from the worktree via `padsql-deploy` (its
    `deploy_order` declares the dev server/db). Note in the review
    that the dev copy of the proc now reflects the PR branch.
@@ -147,7 +147,7 @@ only (`tsq1`, `tsq2`, `mssql-dev-01`, `mssql-dev-02`); never pass
    deletion with a count. If test-mode runs suffice, prefer them —
    write nothing at all.
 6. Remove the worktree when finished:
-   `git -C ~/Developer/GitHub/<repo> worktree remove <scratchpad>/pr-<PR_NUMBER>`
+   `git -C ~/Developer/PADNOS/<repo> worktree remove <scratchpad>/pr-<PR_NUMBER>`
 
 ## Stage 2B — Pipeline lane (rhel-dev-local01 run)
 

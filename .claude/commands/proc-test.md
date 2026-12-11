@@ -1,7 +1,7 @@
 ---
 description: Adversarially test a SQL component on a dev server
 argument-hint: <path to component folder>
-allowed-tools: Bash(padsql-exec:*), Bash(padsql-deploy:*), Bash(cd:*), Read(//Users/jjduqu/Developer/GitHub/**), Glob(//Users/jjduqu/Developer/GitHub/**), Grep(//Users/jjduqu/Developer/GitHub/**)
+allowed-tools: Bash(padsql-exec:*), Bash(padsql-deploy:*), Bash(cd:*), Read(//Users/jjduqu/Developer/PADNOS/**), Glob(//Users/jjduqu/Developer/PADNOS/**), Grep(//Users/jjduqu/Developer/PADNOS/**)
 ---
 
 Adversarially test the SQL component at the given path: deploy it to
