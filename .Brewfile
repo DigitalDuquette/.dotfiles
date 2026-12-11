@@ -159,8 +159,6 @@ cask "calibre"
 cask "dotnet-sdk"
 # Developer platform
 cask "dotnet-sdk@8"
-# Discover, download, and run local LLMs
-cask "lm-studio"
 # markdown to quicklook
 cask "qlmarkdown"
 # Voice and text chat
