@@ -11,7 +11,7 @@
 
 set -uo pipefail
 
-REPO="${REPO:-$HOME/Developer/GitHub/dev-guidelines}"
+REPO="${REPO:-$HOME/Developer/PADNOS/dev-guidelines}"
 HOSTS="${HOSTS:-is-dev-01 is-dev-02 is-prod-01 rhel-dev-local01}"
 STAGE=/tmp/dev-guidelines
 LOGROTATE_FILES="/etc/logrotate.d/deploy-runner /etc/logrotate.d/padsql"
