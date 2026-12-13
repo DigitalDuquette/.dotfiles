@@ -159,6 +159,8 @@ cask "calibre"
 cask "dotnet-sdk"
 # .NET 10 LTS, pinned by Meridian POS global.json
 cask "dotnet-sdk@10"
+# Discover, download, and run local LLMs
+cask "lm-studio"
 # markdown to quicklook
 cask "qlmarkdown"
 # Voice and text chat
