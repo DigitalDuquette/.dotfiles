@@ -58,3 +58,8 @@ source "$HOMEBREW_PREFIX/opt/zsh-fast-syntax-highlighting/share/zsh-fast-syntax-
 # Added by LM Studio CLI (lms)
 # End of LM Studio CLI section
 
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/Users/jjduqu/.lmstudio/bin"
+# End of LM Studio CLI section
+
