@@ -71,7 +71,7 @@ brew "hugo"
 # SQL Server CLI written in GO
 brew "sqlcmd"
 # Microsoft Azure CLI 2.0
-brew "azure-cli"
+cask "azure-cli"
 # Powerful, clean, object-oriented scripting language
 brew "ruby"
 # macOS notification from the command line
@@ -169,16 +169,14 @@ cask "discord"
 cask "telegram"
 # Local AI image generation
 cask "draw-things"
-# opencode
-tap "anomalyco/tap"
-brew "anomalyco/tap/opencode-v2"
+# OpenCode AI coding agent for the terminal
+brew "opencode"
 # Microsoft ODBC driver for SQL Server
 tap "microsoft/mssql-release"
 brew "microsoft/mssql-release/msodbcsql18"
 # pi coding agent
 brew "pi-coding-agent"
 mas "Amphetamine", id: 937984704
-mas "eero wifi system", id: 1023499075
 mas "Gifski", id: 1351639930
 mas "Mela", id: 1568924476
 mas "Presentify", id: 1507246666

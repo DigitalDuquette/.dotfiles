@@ -32,6 +32,10 @@ brew update
 echo "[homebrew] Running brew doctor..."
 brew doctor || echo "[homebrew] WARNING: brew doctor reported issues; continuing."
 
+# Homebrew ignores third-party taps until they are trusted.
+echo "[homebrew] Trusting taps listed in the Brewfile..."
+grep '^tap ' ~/.Brewfile | cut -d'"' -f2 | xargs brew trust --tap
+
 echo "[homebrew] Running brew bundle --global (Brewfile)..."
 brew bundle --global --verbose
 
