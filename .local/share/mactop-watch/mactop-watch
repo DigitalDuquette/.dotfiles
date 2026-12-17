@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# mactop-watch — Toggle a "mactop" tab in the current Rex session.
+# Top pane: history_full layout. Bottom pane: the next layout (sparklines +
+# SoC power). Run again to close the tab and stop both mactop processes.
+set -euo pipefail
+
+CFG="$HOME/.mactop/config.json"
+
+tab=$(rex window ls --json | jq -r '.windows[] | select(.label=="mactop") | .window_id' | head -1)
+if [[ -n "$tab" ]]; then
+    rex window close "$tab"
+    echo "mactop tab closed"
+    exit 0
+fi
+
+# mactop saves its current layout as the default, so pin it before each start.
+pin() { jq '.default_layout="history_full"' "$CFG" > "$CFG.tmp" && mv "$CFG.tmp" "$CFG"; }
+
+pin
+top=$(rex window new mactop --json -- mactop | jq -r '.block_ids[0]')
+bottom=$(rex split -b "$top" --split=below --ratio 37 --json -- mactop | jq -r '.block_ids[0]')
+sleep 1.5
+rex send -b "$bottom" l   # one layout past history_full
+sleep 0.5
+pin
