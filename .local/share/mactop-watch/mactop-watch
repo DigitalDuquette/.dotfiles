@@ -1,8 +1,20 @@
 #!/usr/bin/env bash
 # mactop-watch — Toggle a "mactop" tab in the current Rex session.
-# Top pane: history_full layout. Bottom pane: the next layout (sparklines +
-# SoC power). Run again to close the tab and stop both mactop processes.
+# Top pane: history_full layout. Bottom left: the next layout (sparklines +
+# SoC power). Bottom right: temps list. Run again to close the tab.
 set -euo pipefail
+
+# Temps pane: one row per sensor group, refreshed every ~2 s.
+if [[ "${1:-}" == "--temps" ]]; then
+    while :; do
+        out=$(mactop --headless --count 1 --format json 2>/dev/null \
+            | jq -r '.[0] | "Thermal: \(.thermal_state)  (°C)", (.temperatures[] | [.group, .avg_celsius, .min_celsius, .max_celsius] | @tsv)' \
+            | awk -F'\t' 'NR==1{print; printf "\n%-12s %6s %6s %6s\n","SENSOR","AVG","MIN","MAX"; next}
+                          {printf "%-12s %6.1f %6.1f %6.1f\n",$1,$2,$3,$4}') || out="mactop/jq failed: $out"
+        printf '\033[H\033[2J%s\n' "$out"
+        sleep 1
+    done
+fi
 
 CFG="$HOME/.mactop/config.json"
 
@@ -23,3 +35,4 @@ sleep 1.5
 rex send -b "$bottom" l   # one layout past history_full
 sleep 0.5
 pin
+rex split -b "$bottom" --split=right --ratio 35 --focus=false -- "$0" --temps >/dev/null
