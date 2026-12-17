@@ -4,13 +4,22 @@
 # SoC power). Bottom right: temps list. Run again to close the tab.
 set -euo pipefail
 
-# Temps pane: one row per sensor group, refreshed every ~2 s.
+# Temps pane: average per sensor group, refreshed every ~2 s. MIN/MAX are
+# hidden: a few stuck or near-zero sensors skew them. mactop's "Ambient" group
+# mixes in on-die keys (Ta0x), so it is swapped for the true ambient keys (TAOx).
 if [[ "${1:-}" == "--temps" ]]; then
+    i=0 case_c=""
     while :; do
+        # shortcut: parses --dump-temps text (3+ s), so read it only every ~30 s.
+        if (( i++ % 15 == 0 )); then
+            case_c=$(mactop --dump-temps 2>/dev/null \
+                | awk '$1 ~ /^TAO/ {gsub(/°C/, "", $3); s += $3; n++} END {if (n) printf "%.1f", s / n}') || case_c=""
+        fi
         out=$(mactop --headless --count 1 --format json 2>/dev/null \
-            | jq -r '.[0] | "Thermal: \(.thermal_state)  (°C)", (.temperatures[] | [.group, .avg_celsius, .min_celsius, .max_celsius] | @tsv)' \
-            | awk -F'\t' 'NR==1{print; printf "\n%-12s %6s %6s %6s\n","SENSOR","AVG","MIN","MAX"; next}
-                          {printf "%-12s %6.1f %6.1f %6.1f\n",$1,$2,$3,$4}') || out="mactop/jq failed: $out"
+            | jq -r '.[0] | "Thermal: \(.thermal_state)", (.temperatures[] | select(.group != "Ambient") | [.group, .avg_celsius] | @tsv)' \
+            | awk -F'\t' -v case_c="$case_c" 'function cf(c) { return sprintf("%5.1f °C  %3.0f °F", c, c * 9 / 5 + 32) }
+                          NR==1 {print; printf "\n%-12s %s\n\n", "Case/ambient", (case_c == "" ? "  n/a" : cf(case_c)); next}
+                          {printf "%-12s %s\n", $1, cf($2)}') || out="mactop/jq failed: $out"
         printf '\033[H\033[2J%s\n' "$out"
         sleep 1
     done
