@@ -30,6 +30,21 @@ exempt from the 80 character rule.
 
 ---
 
+## Public Dotfiles
+
+My dotfiles repo is public, and new developers copy it. It is a bare
+repo with my home folder as its work tree. It tracks most of my files in
+`~/.claude/`. To see if it tracks a file, run
+`git --git-dir=$HOME/.dotfiles ls-files`. These rules apply to each file
+it tracks.
+
+- Do NOT write names of coworkers, customers, or vendors in these files.
+- Do NOT write business facts, numbers, or problems in these files.
+- When feedback becomes a rule, write the rule. Do not write the story
+  behind it. Use made-up examples.
+
+---
+
 ## Prose Style
 
 Write plainly. 
