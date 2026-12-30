@@ -3,71 +3,62 @@
 This example demonstrates the structure and tone of the weekly review
 output. Adapt the content and length based on the actual daily notes.
 
-The Team Update models the leadership-requested style: one-line
-preamble, short fragment bullets (not sentences), theme-level
-summaries. Bullet count is flexible; density per bullet is not.
-Decisions, blockers, and upcoming focus are single bullets. Detail
-lives in the linked notes and the Daily Note Review, not the update.
+All names, numbers, and events here are made up. The Team Update models
+the voice Jared settled on (2026-12-18): written for a busy leader, each
+bullet says what it was, what it is now, and what that lets people do.
+Only work Jared did or helped make happen.
 
 ```md
-# Week 27, 2026
+# Week 51, 2026
 
 ## Team Update
 
-Short holiday week, almost all of it on the inspection app image outage
-— from "nobody can quantify it" to a shipped fix and numbers trending
-down.
+The sales report went from one person's script to a shared tool, and the
+path for every tool after it is built.
 
-- 8 PRs merged across 4 repos, mostly inspection image outage
-- Audit dashboard now quantifies missing app images
-- App fix 2.15.4 live Thursday — miss rate already dropping
-- Production-tracking data drops fixed (orchestration moved to SQL
-  Agent job)
-- Scale touch screen API: stubs up, TCP weights reading, MVP endpoints
-  on track for end of July
-- Scheduled receiver rewrite staged — deploy next week
-- AG5 vendor call: Advanced Analytics API confirmed deprecated, vendor
-  committed to data fix + transition meeting
-- Inspection reporting reconciliation started with Nate — greenfielding
-  the queue business rules
-- Decision: Container Vision AI is the Q3 AI project (Ernie + Bob)
-- Next week: monitor image fix, scale API stubs, receiver rewrite
-  deploy
+- The sales report is a shared tool now. The first version took minutes
+  per question. Its logic now runs as a nightly table: answers in
+  seconds, for everyone. It already caught a data entry error
+- Shared tools have a real pipeline. One repo, and a merged PR deploys
+  everywhere. Sam has the docs and runs it from here, so the team keeps
+  shipping
+- Duplicate customer records are blocked at entry as of today. Before,
+  the wrong person got the messages
+- New tickets route to the right queue on arrival
+- Next quarter's goals are set with each person
+- Out Monday, back Thursday
 
 ---
 
 ## Private Notes
 
-Vendor friction: documented two more SLG failures (scale config
-mismatch, dead in-motion flag); the accountability file keeps growing
-and feeds the larger vendor conversation.
+Vendor friction: two more missed deadlines. Dates are in the vendor
+file, ready for the contract talk.
 
-Team: new hire ramping impressively fast; another team member got the
-project-list-hygiene feedback again — watch whether it sticks. Unlike
-the Team Update, this section stays as detailed as it needs to be.
+Team: the new hire is ramping fast. Gave feedback on project notes;
+check next week whether it sticks. Unlike the Team Update, this section
+stays as detailed as it needs to be.
 
 ---
 
 ## Meeting Log
 
-See [[2026-W27-meetings]] for the detailed meeting log.
+See [[2026-W51-meetings]] for the detailed meeting log.
 
 ---
 
 ## Daily Note Review
 
-### Tuesday, June 30
+### Tuesday, December 15
 
-- Worked the SR pipeline: making the vehicle-to-RIMAS record 1-to-1.
-- Set up the inspection image audit dashboard showing missing images
-  since the new inspection table started.
+- Worked the data pipeline: one record per order.
+- Set up an audit dashboard that shows missing records.
 
-### Thursday, July 2
+### Thursday, December 17
 
-- Dashboarding to support the inspection outage; waiting to see whether
-  the new app version fixes the issue.
-- Completed more scheduled receiver rewrite work; staged and ready for
-  final testing and deploy next week.
+- Watched the dashboard to see whether the new version fixes the issue.
+- Finished more of the scheduled job rewrite; ready for final testing
+  and deploy next week.
 
 This section stays detailed — it is the searchable archive; only the
 Team Update is length-capped.

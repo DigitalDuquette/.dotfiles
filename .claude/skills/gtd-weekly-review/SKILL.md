@@ -171,24 +171,34 @@ week.
 Content:
 
 - Format as a post ready to share with the team
-- Summarize shipped PRs from Step 3 as one theme-level bullet. Example:
-  "Shipped 8 PRs across 4 repos, nearly all for the inspection image
-  outage". Do not list individual PRs. Do not add a link. Jared pastes
-  the Team Update into Teams, and a wiki-link does not work there
-  (changed 2026-12-11).
+- Voice (changed 2026-12-18): the reader is a busy leader, in a shared
+  channel. Do not write a list of tasks done. Each bullet says what the
+  thing was before, what it is now, and what that lets people do.
+  Example: "The report is a shared tool now. The first version took
+  minutes per question. Its logic now runs as a nightly table: answers
+  in seconds, for everyone."
+  - Big items get 2 or 3 lines. Small items get 1 line.
+  - About 5 to 8 bullets. 5 bare outcomes was too short (2026-12-18):
+    it lost why the work mattered.
+  - The preamble names the week's story in one or two sentences.
+  - The last bullet is time out or a schedule change, if any.
+- Do not write a PR count bullet. The dev-activity note holds the PRs.
+  Do not add a link. Jared pastes the Team Update into Teams, and a
+  wiki-link does not work there (changed 2026-12-18).
 - If a meeting log exists, pull only the most shareable decision or
   theme from it
 - Fold in Teams-mined wins and public commitments from Step 5. A team
   milestone in a channel is Team Update material.
 - Remove sensitive or non-essential details
-- Do not write "I". It reads as selfish. For Jared's own work, state
-  the outcome with no subject ("22 PRs merged", "Campaigns built").
-  For work by a team member or vendor, name the person. Example: "Bob
-  rebuilt Rail ADI". Daily notes and meeting notes mix both. Check who
-  did the work before you write the bullet (changed 2026-12-11).
-- When a team member closes out work or does it well, add a short word
-  of praise in the bullet ("great work", "nice job closing it out").
-  Keep it to a few words, and only for real wins (changed 2026-12-11).
+- List only Jared's own work, or work he was part of making happen (a
+  decision, a design, a push). Leave out work his team did without him.
+  Example: a team member rebuilt an integration alone, so leave it out.
+  Daily notes and meeting notes mix both. Check who did the work before
+  you write the bullet (changed 2026-12-18).
+- Do not write "I". It reads as selfish. State the outcome with no
+  subject ("22 PRs merged", "Campaigns built") (changed 2026-12-11).
+- When a team member helped on Jared's work, a short thanks is fine
+  ("thanks Sam for finding it"). Only for real wins.
 - Keep items in bullet list
 
 **DO NOT include in Team Update:**
