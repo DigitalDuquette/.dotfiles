@@ -102,7 +102,7 @@ For each 1:1:
    the attendees are not clear (bot names, generic labels), find a real
    name in the summary or transcript.
 2. Find their folder: `ls 2-areas/management/1on1/`. Folder names use
-   `firstname-lastinitial` (for example `Connor Jabin` is `connor-j`).
+   `firstname-lastinitial` (for example `Sam Example` is `sam-e`).
 3. Append to `2-areas/management/1on1/[folder]/1on1-log.md`. If the file
    does not exist, create it with this header:
 

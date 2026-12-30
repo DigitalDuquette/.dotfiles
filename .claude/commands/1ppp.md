@@ -97,7 +97,7 @@ Then proceed based on the conversation.
 - The user is a manager. Rocks are assigned to them but child
   tasks may be assigned to team members
 - Monthly summaries should name who did the work, briefly:
-  "Ernie: Deduction Detection closed"
+  "Sam: Invoice matching closed"
 - This workbook is a rubber stamp — keep updates short and
   factual. A few words per task, not sentences. Match the
   terse style in existing quarter sheets.

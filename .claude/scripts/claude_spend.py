@@ -167,20 +167,20 @@ tfoot td{{font-weight:bold;border-top:2px solid #000}}</style>
 
 
 def selftest():
-    page = ("$12.50 spent\nResets\nSpend limit\nActions\n    \nPaul\npaul@x.com\nUnlimited    $10.00    \n"
-            "    \n\njen@x.com\n$100\t$2.50    \n    \nSam\nsam@x.com\nUnlimited    $0.00    \n"
+    page = ("$12.50 spent\nResets\nSpend limit\nActions\n    \nAlex\nalex@x.com\nUnlimited    $10.00    \n"
+            "    \n\njo@x.com\n$100\t$2.50    \n    \nSam\nsam@x.com\nUnlimited    $0.00    \n"
             "Showing 1–3 of 3\n")
     header, rows = parse(page)
-    assert header == 12.50 and rows == [("paul@x.com", "Paul", 10.0), ("jen@x.com", "jen", 2.5)], rows
+    assert header == 12.50 and rows == [("alex@x.com", "Alex", 10.0), ("jo@x.com", "jo", 2.5)], rows
     assert check(header, rows) == 12.50
-    sheet = [(3, "jen@x.com", "Jen Lewis", 1.0, "May", 2026, "1"),
-             (4, "paul@x.com", "Paul", 4.0, "June", 2026, "4"),
+    sheet = [(3, "jo@x.com", "Jo Example", 1.0, "May", 2026, "1"),
+             (4, "alex@x.com", "Alex", 4.0, "June", 2026, "4"),
              (5, "", "", 4.0, "", 0, "=SUM(C4:C4)")]
     assert plan(sheet, rows, "June", 2026) == (
-        [(4, 10.0)], [("jen@x.com", "Jen Lewis", 2.5)], 5, 4)
+        [(4, 10.0)], [("jo@x.com", "Jo Example", 2.5)], 5, 4)
     assert parse(page.split("Resets\n", 1)[1])[0] is None
     try:
-        parse("Paul\npaul@x.com\nUnlimited    $10.00    \n")
+        parse("Alex\nalex@x.com\nUnlimited    $10.00    \n")
         raise AssertionError("headerless paste ending in spend passed")
     except SystemExit:
         pass

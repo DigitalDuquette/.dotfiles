@@ -17,8 +17,8 @@ allowed-tools: >-
 
 # Friday Packet
 
-Prepares the weekly Friday send to the AI & OES group (Kevin, JP, Ben, Chad,
-Heather). The email is a reply-all on the "AI & OES" thread with three things:
+Prepares the weekly Friday send to the AI & OES group. The email is a
+reply-all on the "AI & OES" thread with three things:
 
 - Claude overage image in the body
 - `AI @ PADNOS <date>.pdf` (Jared exports this by hand)
@@ -132,9 +132,9 @@ first. The subject can change (for example "AI & OES (Zoom - start at
 
 - **Draft exists:** leave it alone. Jared often makes it himself with the
   AI @ PADNOS PDF attached.
-- **No draft:** `outlook_create_reply_all_draft` with no body on Kevin's
-  invite. Kevin's invite is often not in the mailbox (calendar only). Then
-  reply-all on the newest thread message instead. If that message is Jared's
+- **No draft:** `outlook_create_reply_all_draft` with no body on the
+  organizer's invite. That invite is often not in the mailbox (calendar
+  only). Then reply-all on the newest thread message instead. If that message is Jared's
   own, the draft puts Jared in To: `outlook_update_draft` To to the original
   message's To list and Cc to `[]`.
 
@@ -162,5 +162,5 @@ Never send.
   either.
 - `md2pdf` hangs when stdin is an open pipe (background shells). The script
   closes stdin. If you call `md2pdf` directly, add `< /dev/null`.
-- No URLs in the final output. Jonathan Padnos does not have Freshservice
+- No URLs in the final output. Some readers do not have Freshservice
   access. Project codes (IS26-xxx, etc.) are the identifiers that matter.
