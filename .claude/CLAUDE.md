@@ -42,6 +42,9 @@ it tracks.
 - Do NOT write business facts, numbers, or problems in these files.
 - When feedback becomes a rule, write the rule. Do not write the story
   behind it. Use made-up examples.
+- Before you commit to this repo, read the full staged diff as a
+  stranger would. If a line tells them about a person or the business,
+  stop and show me the line.
 
 ---
 
