@@ -96,8 +96,9 @@ Claude in Chrome cannot open claude.ai admin settings pages (a hard block), so
 Jared copies the page:
 
 1. Ask Jared to open `claude.ai/admin-settings/usage`, sort "Spend limits by
-   user" by **MTD spend, highest first**, then Cmd+A, Cmd+C, and paste it in
-   chat.
+   user" by **MTD spend, highest first**, then copy the user list and paste it
+   in chat. The site no longer lets Jared select the "$X spent" header. Do not
+   ask for it again. The paste must reach a $0.00 user.
 2. Write the paste, unchanged, to the scratchpad as `usage-page.txt`.
 3. Run:
 
@@ -106,7 +107,8 @@ Jared copies the page:
    ```
 
    It checks the sort, checks that no user with spend can be on page 2, and
-   checks that the user sum is within $1 of the "$X spent" header. Then it
+   checks the user sum against the "$X spent" header when the paste has one.
+   Without the header, the last user must be $0.00. Then it
    writes `~/Downloads/claude-overage-YYYY-MM-DD.png` and updates sheet
    `claude-overage` in `ai-tooling.xlsx` through Excel: it updates this month's
    rows, adds new users above the month total row, extends the total, and

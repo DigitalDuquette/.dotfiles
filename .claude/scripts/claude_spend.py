@@ -39,8 +39,6 @@ def money(s):
 def parse(text):
     """Return (header_total, [(email, name, mtd)]) for users with mtd > 0."""
     head = re.search(r"^\$([\d,]+\.\d\d) spent\s*$", text, re.M)
-    if not head:
-        sys.exit("error: no '$X spent' header; paste the whole Usage page")
     found = [(e, n.strip() or e.split("@")[0], money(m)) for n, e, m in ROW.findall(text)]
     amts = [r[2] for r in found]
     if not found or amts != sorted(amts, reverse=True):
@@ -48,12 +46,15 @@ def parse(text):
     shown = re.search(r"Showing \d+[–-](\d+) of (\d+)", text)
     if shown and shown[1] != shown[2] and amts[-1] > 0:
         sys.exit("error: last user on page 1 has spend, so page 2 may too")
-    return money(head[1]), [r for r in found if r[2] > 0]
+    # claude.ai no longer lets the header be copied; a sorted list ending at $0 has every spender
+    if not head and amts[-1] > 0:
+        sys.exit("error: no '$X spent' header and the last user has spend; paste down to a $0.00 user")
+    return (money(head[1]) if head else None), [r for r in found if r[2] > 0]
 
 
 def check(header, rows):
     total = round(sum(r[2] for r in rows), 2)
-    if abs(total - header) > 1.00:
+    if header is not None and abs(total - header) > 1.00:
         sys.exit(f"error: users sum to ${total:,.2f} but header says ${header:,.2f}. Stop and look.")
     return total
 
@@ -177,6 +178,12 @@ def selftest():
              (5, "", "", 4.0, "", 0, "=SUM(C4:C4)")]
     assert plan(sheet, rows, "June", 2026) == (
         [(4, 10.0)], [("jen@x.com", "Jen Lewis", 2.5)], 5, 4)
+    assert parse(page.split("Resets\n", 1)[1])[0] is None
+    try:
+        parse("Paul\npaul@x.com\nUnlimited    $10.00    \n")
+        raise AssertionError("headerless paste ending in spend passed")
+    except SystemExit:
+        pass
     print("selftest ok")
 
 
@@ -193,7 +200,7 @@ if __name__ == "__main__":
     total = check(header, rows)
     out = pathlib.Path.home() / "Downloads" / f"claude-overage-{today:%Y-%m-%d}.png"
     render(rows, total, today, out)
-    print(f"{len(rows)} users, ${total:,.2f} (header ${header:,.2f})\nimage: {out}")
+    print(f"{len(rows)} users, ${total:,.2f} (header {f"${header:,.2f}" if header is not None else "not in paste"})\nimage: {out}")
     if "--no-excel" in sys.argv:
         sys.exit()
     updates, adds, t, first = plan(read_sheet(), rows, MONTH, YEAR)
